@@ -1,5 +1,8 @@
 node_modules
 .env
-dev
 .env.local
+dev
 .output
+.vercel
+.tanstack
+
