@@ -1,0 +1,8 @@
+# Only allow package versions published at least 24 hours ago
+# (supply-chain protection against freshly-pushed malicious releases).
+minimumReleaseAge: 1440
+
+allowBuilds:
+  esbuild: true
+  workerd: true
+  better-sqlite3: true

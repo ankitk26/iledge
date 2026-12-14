@@ -6,7 +6,7 @@ import { expense, payee } from "@/db/schema";
 import { getUser } from "./get-user";
 
 export const getPayeeOverallSummary = createServerFn({ method: "GET" })
-	.inputValidator(
+	.validator(
 		z.object({
 			payees: z.string(),
 		}),

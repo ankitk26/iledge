@@ -15,7 +15,7 @@ const fnParams = z.object({
 export type ExpensesQueryParams = z.infer<typeof fnParams>;
 
 export const getExpenses = createServerFn({ method: "GET" })
-	.inputValidator(fnParams)
+	.validator(fnParams)
 	.handler(async ({ data }) => {
 		const user = await getUser();
 		if (!user) {

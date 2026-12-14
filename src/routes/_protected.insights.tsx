@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { zodValidator } from "@tanstack/zod-adapter";
 import { Suspense } from "react";
 import { z } from "zod";
 import ExpenseTable from "@/components/insights/expense-table";
@@ -16,7 +15,7 @@ const paramsSchema = z.object({
 });
 
 export const Route = createFileRoute("/_protected/insights")({
-	validateSearch: zodValidator(paramsSchema),
+	validateSearch: paramsSchema,
 	loaderDeps: ({ search }) => {
 		return search;
 	},

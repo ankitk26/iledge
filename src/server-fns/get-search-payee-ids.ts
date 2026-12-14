@@ -6,7 +6,7 @@ import { payee } from "@/db/schema";
 import { getUser } from "./get-user";
 
 export const getSearchPayeeIds = createServerFn({ method: "GET" })
-	.inputValidator(
+	.validator(
 		z.object({
 			query: z.string(),
 		}),

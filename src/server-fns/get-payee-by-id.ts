@@ -6,7 +6,7 @@ import { category, payee } from "@/db/schema";
 import { getUser } from "./get-user";
 
 export const getPayeeById = createServerFn({ method: "GET" })
-	.inputValidator(
+	.validator(
 		z.object({
 			payeeId: z.string(),
 		}),

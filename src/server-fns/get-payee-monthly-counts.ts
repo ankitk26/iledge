@@ -7,7 +7,7 @@ import { transactionDateTz } from "@/lib/get-time-zone-dates";
 import { getUser } from "./get-user";
 
 export const getPayeeMonthlyCounts = createServerFn({ method: "GET" })
-	.inputValidator(
+	.validator(
 		z.object({
 			payees: z.string(),
 		}),

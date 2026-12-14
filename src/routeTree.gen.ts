@@ -9,23 +9,23 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as LoginRouteImport } from './routes/login'
 import { Route as ProtectedRouteImport } from './routes/_protected'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as ProtectedIndexRouteImport } from './routes/_protected.index'
-import { Route as ProtectedSearchRouteImport } from './routes/_protected.search'
-import { Route as ProtectedInsightsRouteImport } from './routes/_protected.insights'
-import { Route as ProtectedExpensesRouteImport } from './routes/_protected.expenses'
 import { Route as ProtectedAdminRouteImport } from './routes/_protected.admin'
-import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
+import { Route as ProtectedExpensesRouteImport } from './routes/_protected.expenses'
+import { Route as ProtectedInsightsRouteImport } from './routes/_protected.insights'
+import { Route as ProtectedSearchRouteImport } from './routes/_protected.search'
 import { Route as ProtectedPayeesPayeeIdRouteImport } from './routes/_protected.payees.$payeeId'
+import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
 
+const ProtectedRoute = ProtectedRouteImport.update({
+  id: '/_protected',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProtectedRoute = ProtectedRouteImport.update({
-  id: '/_protected',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProtectedIndexRoute = ProtectedIndexRouteImport.update({
@@ -33,14 +33,9 @@ const ProtectedIndexRoute = ProtectedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => ProtectedRoute,
 } as any)
-const ProtectedSearchRoute = ProtectedSearchRouteImport.update({
-  id: '/search',
-  path: '/search',
-  getParentRoute: () => ProtectedRoute,
-} as any)
-const ProtectedInsightsRoute = ProtectedInsightsRouteImport.update({
-  id: '/insights',
-  path: '/insights',
+const ProtectedAdminRoute = ProtectedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => ProtectedRoute,
 } as any)
 const ProtectedExpensesRoute = ProtectedExpensesRouteImport.update({
@@ -48,20 +43,25 @@ const ProtectedExpensesRoute = ProtectedExpensesRouteImport.update({
   path: '/expenses',
   getParentRoute: () => ProtectedRoute,
 } as any)
-const ProtectedAdminRoute = ProtectedAdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
+const ProtectedInsightsRoute = ProtectedInsightsRouteImport.update({
+  id: '/insights',
+  path: '/insights',
+  getParentRoute: () => ProtectedRoute,
+} as any)
+const ProtectedSearchRoute = ProtectedSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => ProtectedRoute,
+} as any)
+const ProtectedPayeesPayeeIdRoute = ProtectedPayeesPayeeIdRouteImport.update({
+  id: '/payees/$payeeId',
+  path: '/payees/$payeeId',
   getParentRoute: () => ProtectedRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
-} as any)
-const ProtectedPayeesPayeeIdRoute = ProtectedPayeesPayeeIdRouteImport.update({
-  id: '/payees/$payeeId',
-  path: '/payees/$payeeId',
-  getParentRoute: () => ProtectedRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -138,18 +138,18 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_protected': {
       id: '/_protected'
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof ProtectedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_protected/': {
@@ -159,18 +159,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedIndexRouteImport
       parentRoute: typeof ProtectedRoute
     }
-    '/_protected/search': {
-      id: '/_protected/search'
-      path: '/search'
-      fullPath: '/search'
-      preLoaderRoute: typeof ProtectedSearchRouteImport
-      parentRoute: typeof ProtectedRoute
-    }
-    '/_protected/insights': {
-      id: '/_protected/insights'
-      path: '/insights'
-      fullPath: '/insights'
-      preLoaderRoute: typeof ProtectedInsightsRouteImport
+    '/_protected/admin': {
+      id: '/_protected/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof ProtectedAdminRouteImport
       parentRoute: typeof ProtectedRoute
     }
     '/_protected/expenses': {
@@ -180,11 +173,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProtectedExpensesRouteImport
       parentRoute: typeof ProtectedRoute
     }
-    '/_protected/admin': {
-      id: '/_protected/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof ProtectedAdminRouteImport
+    '/_protected/insights': {
+      id: '/_protected/insights'
+      path: '/insights'
+      fullPath: '/insights'
+      preLoaderRoute: typeof ProtectedInsightsRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
+    '/_protected/search': {
+      id: '/_protected/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof ProtectedSearchRouteImport
+      parentRoute: typeof ProtectedRoute
+    }
+    '/_protected/payees/$payeeId': {
+      id: '/_protected/payees/$payeeId'
+      path: '/payees/$payeeId'
+      fullPath: '/payees/$payeeId'
+      preLoaderRoute: typeof ProtectedPayeesPayeeIdRouteImport
       parentRoute: typeof ProtectedRoute
     }
     '/api/auth/$': {
@@ -193,13 +200,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_protected/payees/$payeeId': {
-      id: '/_protected/payees/$payeeId'
-      path: '/payees/$payeeId'
-      fullPath: '/payees/$payeeId'
-      preLoaderRoute: typeof ProtectedPayeesPayeeIdRouteImport
-      parentRoute: typeof ProtectedRoute
     }
   }
 }

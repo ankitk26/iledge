@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { zodValidator } from "@tanstack/zod-adapter";
 import { Suspense } from "react";
 import { z } from "zod";
 import CurrentMonthCard from "@/components/payee/current-month-card";
@@ -18,7 +17,7 @@ const searchParams = z.object({
 });
 
 export const Route = createFileRoute("/_protected/search")({
-	validateSearch: zodValidator(searchParams),
+	validateSearch: searchParams,
 	component: RouteComponent,
 });
 

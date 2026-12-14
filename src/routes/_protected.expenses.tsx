@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { zodValidator } from "@tanstack/zod-adapter";
 import { Suspense } from "react";
 import { z } from "zod";
 import ExpensesListSkeleton from "@/components/expenses/expenses-list-skeleton";
@@ -18,7 +17,7 @@ const searchParams = z.object({
 });
 
 export const Route = createFileRoute("/_protected/expenses")({
-	validateSearch: zodValidator(searchParams),
+	validateSearch: searchParams,
 	loaderDeps: ({ search }) => {
 		return { month: search.month, year: search.year };
 	},
