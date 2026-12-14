@@ -41,10 +41,6 @@ export const Route = createRootRouteWithContext<{
 		links: [
 			{ rel: "preload", href: appCss, as: "style" },
 			{ rel: "stylesheet", href: appCss },
-			{
-				rel: "stylesheet",
-				href: "https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&family=Geist:wght@100..900&display=swap",
-			},
 		],
 	}),
 	component: RootComponent,
