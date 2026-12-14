@@ -1,6 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { queries } from "@/queries";
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -9,6 +8,7 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
+import UserAvatar from "./user-avatar";
 
 export default function User() {
 	const { data } = useSuspenseQuery(queries.users.me);
@@ -18,10 +18,7 @@ export default function User() {
 			<DropdownMenuTrigger
 				render={
 					<button type="button" className="rounded-none">
-						<Avatar className="size-9">
-							<AvatarImage src={data?.image ?? ""} alt={data?.name} />
-							<AvatarFallback>**</AvatarFallback>
-						</Avatar>
+						<UserAvatar className="size-9" />
 					</button>
 				}
 			/>

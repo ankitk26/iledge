@@ -46,7 +46,7 @@ export default function PayeeItem({ payee }: Props) {
 						<Link
 							to="/payees/$payeeId"
 							params={{ payeeId: payee.payeeId.toString() }}
-							className="text-xs text-muted-foreground"
+							className="text-sm text-muted-foreground"
 						>
 							{payee.payeeUpiId}
 						</Link>

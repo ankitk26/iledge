@@ -34,7 +34,7 @@ export default function CurrMonthExpensesData() {
 					{formatAmount(currentMonthAmount)}
 				</p>
 			</CardContent>
-			<CardFooter className="flex flex-col items-start text-xs text-muted-foreground">
+			<CardFooter className="flex flex-col items-start text-sm text-muted-foreground">
 				<p
 					className={`flex items-center gap-1 ${
 						isOverBudget ? "font-medium text-destructive" : ""

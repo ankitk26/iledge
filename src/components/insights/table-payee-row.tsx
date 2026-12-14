@@ -26,7 +26,7 @@ export default function TablePayeeRow({ payee }: Props) {
 						params={{
 							payeeId: payee.id.toString(),
 						}}
-						className="text-xs text-muted-foreground"
+						className="text-sm text-muted-foreground"
 					>
 						<HighlightedText text={payee.upi_id} />
 					</Link>

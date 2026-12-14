@@ -30,7 +30,7 @@ export default function ChartPagination({
 
 	return (
 		<div className="mt-6 flex flex-col items-center gap-4">
-			<div className="text-xs text-muted-foreground">
+			<div className="text-sm text-muted-foreground">
 				Showing {startItem} to {endItem} of {totalItems} entries
 			</div>
 			<div className="flex items-center gap-4">

@@ -37,7 +37,7 @@ export default function CurrentMonthCard({ payees }: { payees: string }) {
 			<CardContent>
 				<p className="text-3xl">{formatAmount(currentMonthSpent)}</p>
 			</CardContent>
-			<CardFooter className="text-xs">
+			<CardFooter className="text-sm">
 				{previousMonthSpent > 0 && (
 					<>
 						{margin > 0 ? (

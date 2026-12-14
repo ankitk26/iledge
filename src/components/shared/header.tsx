@@ -20,25 +20,25 @@ export default function Header() {
 				<div className="hidden items-center space-x-6 lg:flex">
 					<Link
 						to="/expenses"
-						className="text-xs font-semibold tracking-widest text-muted-foreground uppercase transition-colors hover:text-foreground data-[status=active]:text-foreground data-[status=active]:underline data-[status=active]:underline-offset-4"
+						className="text-sm font-semibold tracking-widest text-muted-foreground uppercase transition-colors hover:text-foreground data-[status=active]:text-foreground data-[status=active]:underline data-[status=active]:underline-offset-4"
 					>
 						Expenses
 					</Link>
 					<Link
 						to="/insights"
-						className="text-xs font-semibold tracking-widest text-muted-foreground uppercase transition-colors hover:text-foreground data-[status=active]:text-foreground data-[status=active]:underline data-[status=active]:underline-offset-4"
+						className="text-sm font-semibold tracking-widest text-muted-foreground uppercase transition-colors hover:text-foreground data-[status=active]:text-foreground data-[status=active]:underline data-[status=active]:underline-offset-4"
 					>
 						Insights
 					</Link>
 					<Link
 						to="/admin"
-						className="text-xs font-semibold tracking-widest text-muted-foreground uppercase transition-colors hover:text-foreground data-[status=active]:text-foreground data-[status=active]:underline data-[status=active]:underline-offset-4"
+						className="text-sm font-semibold tracking-widest text-muted-foreground uppercase transition-colors hover:text-foreground data-[status=active]:text-foreground data-[status=active]:underline data-[status=active]:underline-offset-4"
 					>
 						Admin
 					</Link>
 					<Link
 						to="/search"
-						className="text-xs font-semibold tracking-widest text-muted-foreground uppercase transition-colors hover:text-foreground data-[status=active]:text-foreground data-[status=active]:underline data-[status=active]:underline-offset-4"
+						className="text-sm font-semibold tracking-widest text-muted-foreground uppercase transition-colors hover:text-foreground data-[status=active]:text-foreground data-[status=active]:underline data-[status=active]:underline-offset-4"
 					>
 						Search
 					</Link>
