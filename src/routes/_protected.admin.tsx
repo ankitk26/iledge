@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_protected/admin")({
 
 function RouteComponent() {
 	return (
-		<div className="space-y-8">
+		<div className="space-y-6">
 			<h1 className="text-xl font-semibold">Manage payees</h1>
 			<Suspense
 				fallback={Array.from({ length: 5 }).map((_, index) => (

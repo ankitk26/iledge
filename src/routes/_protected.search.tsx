@@ -33,8 +33,8 @@ function RouteComponent() {
 	);
 
 	return (
-		<div className="space-y-8">
-			<div className="flex flex-col gap-4">
+		<div className="space-y-6">
+			<div className="flex flex-col gap-6">
 				<SearchInput query={query} />
 
 				{query && query.length >= 2 && isPending && <SearchResultsSkeleton />}
@@ -43,7 +43,7 @@ function RouteComponent() {
 					<>
 						<h2 className="text-xl font-semibold">"{query}" Expense Summary</h2>
 
-						<div className="grid gap-8 lg:grid-cols-2">
+						<div className="grid gap-6 lg:grid-cols-2">
 							<Suspense fallback={<SummaryCardSkeleton />}>
 								<CurrentMonthCard payees={payees} />
 							</Suspense>
@@ -56,7 +56,7 @@ function RouteComponent() {
 							<PayeeDailyExpenses payees={payees} />
 						</Suspense>
 
-						<div className="grid gap-8 lg:grid-cols-2">
+						<div className="grid gap-6 lg:grid-cols-2">
 							<Suspense fallback={<ChartCardSkeleton />}>
 								<PayeeMonthlyExpenses payees={payees} />
 							</Suspense>
@@ -67,11 +67,9 @@ function RouteComponent() {
 
 						<div>
 							<h3>All transactions</h3>
-							<div className="mt-4 space-y-5">
-								<Suspense fallback={<ExpensesListSkeleton />}>
-									<PayeeExpenses payees={payees} />
-								</Suspense>
-							</div>
+							<Suspense fallback={<ExpensesListSkeleton />}>
+								<PayeeExpenses payees={payees} />
+							</Suspense>
 						</div>
 					</>
 				)}
@@ -94,24 +92,24 @@ function RouteComponent() {
 
 function SearchResultsSkeleton() {
 	return (
-		<div className="space-y-8">
+		<div className="space-y-6">
 			<Skeleton className="h-6 w-64" />
 
-			<div className="grid gap-8 lg:grid-cols-2">
+			<div className="grid gap-6 lg:grid-cols-2">
 				<SummaryCardSkeleton />
 				<SummaryCardSkeleton />
 			</div>
 
 			<ChartCardSkeleton />
 
-			<div className="grid gap-8 lg:grid-cols-2">
+			<div className="grid gap-6 lg:grid-cols-2">
 				<ChartCardSkeleton />
 				<ChartCardSkeleton />
 			</div>
 
 			<div>
 				<h3>All transactions</h3>
-				<div className="mt-4 space-y-4">
+				<div className="mt-4 space-y-6">
 					<ExpensesListSkeleton />
 				</div>
 			</div>

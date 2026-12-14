@@ -19,9 +19,9 @@ export const Route = createFileRoute("/_protected/")({
 
 function RouteComponent() {
 	return (
-		<div className="space-y-8">
+		<div className="space-y-6">
 			<ExpenseSummary />
-			<div className="grid gap-8 lg:grid-cols-3">
+			<div className="grid gap-6 lg:grid-cols-3">
 				<div className="lg:col-span-1">
 					<WeeklyExpenseBreakdown />
 				</div>

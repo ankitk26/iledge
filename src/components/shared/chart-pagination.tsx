@@ -29,7 +29,7 @@ export default function ChartPagination({
 	} = usePaginationControls(paginationInstanceId, config);
 
 	return (
-		<div className="mt-8 flex flex-col items-center gap-4">
+		<div className="mt-6 flex flex-col items-center gap-4">
 			<div className="text-xs text-muted-foreground">
 				Showing {startItem} to {endItem} of {totalItems} entries
 			</div>

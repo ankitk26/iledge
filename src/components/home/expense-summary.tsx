@@ -6,7 +6,7 @@ export default function ExpenseSummary() {
 	return (
 		<section>
 			<h1 className="text-xl font-semibold">Expense Summary</h1>
-			<div className="my-4 grid gap-8 lg:grid-cols-3">
+			<div className="my-4 grid gap-6 lg:grid-cols-3">
 				<TodayExpenses />
 				<CurrWeekExpenses />
 				<CurrMonthExpenses />

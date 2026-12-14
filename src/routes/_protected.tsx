@@ -18,7 +18,7 @@ function LayoutComponent() {
 	return (
 		<div className="flex min-h-screen flex-col">
 			<Header />
-			<main className="mx-auto my-10 flex w-11/12 grow flex-col lg:w-5/6">
+			<main className="mx-auto my-8 flex w-11/12 grow flex-col lg:w-5/6">
 				<Outlet />
 			</main>
 		</div>

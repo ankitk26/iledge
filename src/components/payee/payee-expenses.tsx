@@ -10,8 +10,8 @@ export default function PayeeExpenses({ payees }: { payees: string }) {
 	});
 
 	return (
-		<div className="mt-4 space-y-4">
-			<p className="-mt-2 mb-8 text-sm text-muted-foreground">
+		<div className="mt-4 space-y-6">
+			<p className="-mt-2 mb-4 text-sm text-muted-foreground">
 				{data.length} expense{(data ?? []).length > 1 ? "s" : ""}
 			</p>
 			{data.map((expense) => (

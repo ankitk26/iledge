@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_protected/insights")({
 
 function RouteComponent() {
 	return (
-		<div className="flex h-full min-h-0 flex-col space-y-8">
+		<div className="flex h-full min-h-0 flex-col space-y-6">
 			<div className="flex flex-col items-center justify-between space-y-4 md:flex-row lg:space-y-0">
 				<h1 className="text-xl font-semibold">Insights Dashboard</h1>
 				<div className="w-full lg:w-fit">

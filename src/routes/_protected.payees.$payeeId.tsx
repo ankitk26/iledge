@@ -47,7 +47,7 @@ function RouteComponent() {
 	const { payeeId } = Route.useParams();
 
 	return (
-		<div className="space-y-8">
+		<div className="space-y-6">
 			<div className="flex items-center justify-between">
 				<Suspense
 					fallback={
@@ -65,7 +65,7 @@ function RouteComponent() {
 				</Suspense>
 			</div>
 
-			<div className="grid gap-8 lg:grid-cols-2">
+			<div className="grid gap-6 lg:grid-cols-2">
 				<Suspense fallback={<SummaryCardSkeleton />}>
 					<CurrentMonthCard payees={payeeId} />
 				</Suspense>
@@ -78,7 +78,7 @@ function RouteComponent() {
 				<PayeeDailyExpenses payees={payeeId} />
 			</Suspense>
 
-			<div className="grid gap-8 lg:grid-cols-2">
+			<div className="grid gap-6 lg:grid-cols-2">
 				<Suspense fallback={<ChartCardSkeleton />}>
 					<PayeeMonthlyExpenses payees={payeeId} />
 				</Suspense>

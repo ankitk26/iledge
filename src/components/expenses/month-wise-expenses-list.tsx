@@ -17,7 +17,7 @@ export default function MonthWiseExpensesList() {
 	return (
 		<div>
 			<h1>Expenses in {date}</h1>
-			<div className="mt-4 space-y-4">
+			<div className="mt-4 space-y-6">
 				{data.length === 0 ? (
 					<p className="text-sm text-muted-foreground">No data found</p>
 				) : (
