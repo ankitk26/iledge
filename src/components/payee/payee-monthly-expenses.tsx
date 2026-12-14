@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { getDateParts } from "@/lib/month-year-formatter";
 import { queries } from "@/queries";
 import { usePaginationControls } from "@/store/use-pagination";
@@ -22,7 +22,7 @@ const chartConfig = {
 
 export default function PayeeMonthlyExpenses({ payees }: { payees: string }) {
 	const { data } = useSuspenseQuery(queries.payees.totalsByMonth(payees));
-	const isDesktopSize = useMediaQuery();
+	const isDesktopSize = !useIsMobile();
 
 	const paginationInstanceId = "payee-monthly-totals";
 	const paginationConfig = {

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Suspense } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/toast";
 import { queries } from "@/queries";
 import { updatePayeeCategory } from "@/server-fns/update-payee-category";
 import { useAdminStore } from "@/store/use-admin-store";

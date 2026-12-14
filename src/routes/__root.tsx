@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-router";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 import type { ReactNode } from "react";
-import { Toaster } from "@/components/ui/sonner";
+import { Toaster } from "@/components/ui/toast";
 import { queries } from "@/queries";
 import { getUser } from "@/server-fns/get-user";
 import appCss from "@/styles.css?url";

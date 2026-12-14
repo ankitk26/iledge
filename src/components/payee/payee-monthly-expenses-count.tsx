@@ -7,7 +7,7 @@ import {
 	XAxis,
 	YAxis,
 } from "recharts";
-import { useMediaQuery } from "@/hooks/use-media-query";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { getDateParts } from "@/lib/month-year-formatter";
 import { queries } from "@/queries";
 import { usePaginationControls } from "@/store/use-pagination";
@@ -33,7 +33,7 @@ export default function PayeeMonthlyExpensesCount({
 	payees: string;
 }) {
 	const { data } = useSuspenseQuery(queries.payees.expenseCountByMonth(payees));
-	const isDesktopSize = useMediaQuery();
+	const isDesktopSize = !useIsMobile();
 
 	const paginationInstanceId = "payee-monthly-counts";
 	const paginationConfig = {
