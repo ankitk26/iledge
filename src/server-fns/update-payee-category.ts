@@ -1,9 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { and, eq } from "drizzle-orm";
+import { Effect } from "effect";
 import { z } from "zod";
-import { db } from "@/db";
 import { payee } from "@/db/schema";
-import { getUser } from "./get-user";
+import { UnauthorizedError } from "@/lib/effect";
+import { Db } from "@/server/effect/db";
+import { AppLive } from "@/server/effect/layers";
+import { requireUser } from "./current-user";
 
 export const updatePayeeCategory = createServerFn({ method: "POST" })
 	.validator(
@@ -12,25 +15,32 @@ export const updatePayeeCategory = createServerFn({ method: "POST" })
 			updatedCategoryId: z.number(),
 		}),
 	)
-	.handler(async ({ data }) => {
-		const user = await getUser();
-		if (!user) {
-			throw new Error("Invalid User");
-		}
+	.handler(({ data }) =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const user = yield* requireUser;
+				const db = yield* Db;
 
-		const checkPayee = await db
-			.select()
-			.from(payee)
-			.where(and(eq(payee.id, data.payeeId), eq(payee.user_id, user.id)))
-			.limit(1);
-		if (checkPayee.length === 0) {
-			throw new Error("Unauthorized Request");
-		}
+				const checkPayee = yield* db.query((client) =>
+					client
+						.select()
+						.from(payee)
+						.where(and(eq(payee.id, data.payeeId), eq(payee.user_id, user.id)))
+						.limit(1),
+				);
 
-		await db
-			.update(payee)
-			.set({
-				category_id: data.updatedCategoryId,
-			})
-			.where(eq(payee.id, data.payeeId));
-	});
+				if (checkPayee.length === 0) {
+					return yield* Effect.fail(new UnauthorizedError());
+				}
+
+				yield* db.query((client) =>
+					client
+						.update(payee)
+						.set({
+							category_id: data.updatedCategoryId,
+						})
+						.where(eq(payee.id, data.payeeId)),
+				);
+			}).pipe(Effect.provide(AppLive)),
+		),
+	);

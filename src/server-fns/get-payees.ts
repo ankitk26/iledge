@@ -1,26 +1,32 @@
 import { createServerFn } from "@tanstack/react-start";
 import { eq } from "drizzle-orm";
-import { db } from "@/db";
+import { Effect } from "effect";
 import { category, payee } from "@/db/schema";
-import { getUser } from "./get-user";
+import { Db } from "@/server/effect/db";
+import { AppLive } from "@/server/effect/layers";
+import { requireUser } from "./current-user";
 
-export const getPayees = createServerFn({ method: "GET" }).handler(async () => {
-	const user = await getUser();
-	if (!user) {
-		throw new Error("Invalid User");
-	}
+export const getPayees = createServerFn({ method: "GET" }).handler(() =>
+	Effect.runPromise(
+		Effect.gen(function* () {
+			const user = yield* requireUser;
+			const db = yield* Db;
 
-	return db
-		.select({
-			payeeId: payee.id,
-			payeeName: payee.name,
-			payeeUpiId: payee.payee_upi_id,
-			categoryId: category.id,
-			categoryDescription: category.description,
-			categoryIcon: category.icon_name,
-		})
-		.from(payee)
-		.innerJoin(category, eq(payee.category_id, category.id))
-		.where(eq(payee.user_id, user.id))
-		.orderBy(payee.name, payee.payee_upi_id);
-});
+			return yield* db.query((client) =>
+				client
+					.select({
+						payeeId: payee.id,
+						payeeName: payee.name,
+						payeeUpiId: payee.payee_upi_id,
+						categoryId: category.id,
+						categoryDescription: category.description,
+						categoryIcon: category.icon_name,
+					})
+					.from(payee)
+					.innerJoin(category, eq(payee.category_id, category.id))
+					.where(eq(payee.user_id, user.id))
+					.orderBy(payee.name, payee.payee_upi_id),
+			);
+		}).pipe(Effect.provide(AppLive)),
+	),
+);

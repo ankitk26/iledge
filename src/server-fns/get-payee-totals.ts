@@ -1,10 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { and, eq, sql } from "drizzle-orm";
+import { Effect } from "effect";
 import { z } from "zod";
-import { db } from "@/db";
 import { expense, payee } from "@/db/schema";
 import { transactionDateTz } from "@/lib/get-time-zone-dates";
-import { getUser } from "./get-user";
+import { Db } from "@/server/effect/db";
+import { AppLive } from "@/server/effect/layers";
+import { requireUser } from "./current-user";
 
 export const getPayeeTotals = createServerFn({ method: "GET" })
 	.validator(
@@ -13,37 +15,41 @@ export const getPayeeTotals = createServerFn({ method: "GET" })
 			year: z.number().optional(),
 		}),
 	)
-	.handler(async ({ data }) => {
-		const user = await getUser();
-		if (!user) {
-			throw new Error("Invalid User");
-		}
+	.handler(({ data }) =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const user = yield* requireUser;
+				const db = yield* Db;
 
-		const { month, year } = data;
+				const { month, year } = data;
 
-		return db
-			.select({
-				id: payee.id,
-				name: payee.name,
-				upi_id: payee.payee_upi_id,
-				amount: sql<number>`round(sum(${expense.amount}))::float`,
-			})
-			.from(expense)
-			.innerJoin(payee, eq(expense.payee_id, payee.id))
-			.where(
-				and(
-					eq(
-						sql`extract(month from ${transactionDateTz})`,
-						month ?? sql`extract(month from ${transactionDateTz})::int`,
-					),
-					eq(
-						sql`extract(year from ${transactionDateTz})`,
-						year ?? sql`extract(year from ${transactionDateTz})::int`,
-					),
-					eq(expense.user_id, user.id),
-					eq(payee.user_id, user.id),
-				),
-			)
-			.groupBy(payee.id, payee.name, payee.payee_upi_id)
-			.orderBy(payee.name);
-	});
+				return yield* db.query((client) =>
+					client
+						.select({
+							id: payee.id,
+							name: payee.name,
+							upi_id: payee.payee_upi_id,
+							amount: sql<number>`round(sum(${expense.amount}))::float`,
+						})
+						.from(expense)
+						.innerJoin(payee, eq(expense.payee_id, payee.id))
+						.where(
+							and(
+								eq(
+									sql`extract(month from ${transactionDateTz})`,
+									month ?? sql`extract(month from ${transactionDateTz})::int`,
+								),
+								eq(
+									sql`extract(year from ${transactionDateTz})`,
+									year ?? sql`extract(year from ${transactionDateTz})::int`,
+								),
+								eq(expense.user_id, user.id),
+								eq(payee.user_id, user.id),
+							),
+						)
+						.groupBy(payee.id, payee.name, payee.payee_upi_id)
+						.orderBy(payee.name),
+				);
+			}).pipe(Effect.provide(AppLive)),
+		),
+	);

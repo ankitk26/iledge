@@ -1,0 +1,47 @@
+import { Data, Effect } from "effect";
+
+/** A database (drizzle) or other server-side I/O failure. */
+export class DbError extends Data.TaggedError("DbError")<{
+	readonly cause: unknown;
+}> {}
+
+/** A failure while resolving the authenticated user. */
+export class AuthError extends Data.TaggedError("AuthError")<{
+	readonly cause: unknown;
+}> {}
+
+/** The request has no authenticated user. */
+export class InvalidUserError extends Data.TaggedError(
+	"InvalidUserError",
+)<{}> {}
+
+/** The request tried to touch a resource it doesn't own. */
+export class UnauthorizedError extends Data.TaggedError(
+	"UnauthorizedError",
+)<{}> {}
+
+/** IMAP connection/session failure. */
+export class ImapError extends Data.TaggedError("ImapError")<{
+	readonly cause: unknown;
+}> {}
+
+/** A mail body couldn't be parsed. */
+export class MailParseError extends Data.TaggedError("MailParseError")<{
+	readonly cause: unknown;
+}> {}
+
+/** Lift any promise (drizzle query, IMAP call, ...) into an Effect. */
+export const fromPromise = <A>(
+	promise: Promise<A>,
+): Effect.Effect<A, DbError> =>
+	Effect.tryPromise({
+		try: () => promise,
+		catch: (cause) => new DbError({ cause }),
+	});
+
+/** Run a synchronous block, mapping a throw into a DbError. */
+export const trySync = <A>(block: () => A): Effect.Effect<A, DbError> =>
+	Effect.try({
+		try: block,
+		catch: (cause) => new DbError({ cause }),
+	});

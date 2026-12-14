@@ -1,9 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { and, eq, ilike, or } from "drizzle-orm";
+import { Effect } from "effect";
 import { z } from "zod";
-import { db } from "@/db";
 import { payee } from "@/db/schema";
-import { getUser } from "./get-user";
+import { Db } from "@/server/effect/db";
+import { AppLive } from "@/server/effect/layers";
+import { requireUser } from "./current-user";
 
 export const getSearchPayeeIds = createServerFn({ method: "GET" })
 	.validator(
@@ -11,26 +13,30 @@ export const getSearchPayeeIds = createServerFn({ method: "GET" })
 			query: z.string(),
 		}),
 	)
-	.handler(async ({ data }) => {
-		const user = await getUser();
-		if (!user) {
-			throw new Error("Invalid User");
-		}
+	.handler(({ data }) =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const user = yield* requireUser;
+				const db = yield* Db;
 
-		const payees = await db
-			.select({
-				id: payee.id,
-			})
-			.from(payee)
-			.where(
-				and(
-					or(
-						ilike(payee.name, `%${data.query}%`),
-						ilike(payee.payee_upi_id, `%${data.query}%`),
-					),
-					eq(payee.user_id, user.id),
-				),
-			);
+				const payees = yield* db.query((client) =>
+					client
+						.select({
+							id: payee.id,
+						})
+						.from(payee)
+						.where(
+							and(
+								or(
+									ilike(payee.name, `%${data.query}%`),
+									ilike(payee.payee_upi_id, `%${data.query}%`),
+								),
+								eq(payee.user_id, user.id),
+							),
+						),
+				);
 
-		return payees.map((payee) => payee.id.toString()).join(",");
-	});
+				return payees.map((payee) => payee.id.toString()).join(",");
+			}).pipe(Effect.provide(AppLive)),
+		),
+	);

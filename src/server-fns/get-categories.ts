@@ -1,29 +1,37 @@
 import { createServerFn } from "@tanstack/react-start";
-import { db } from "@/db";
+import { Effect } from "effect";
 import { Category, category } from "@/db/schema";
+import { Db } from "@/server/effect/db";
+import { AppLive } from "@/server/effect/layers";
 
-export const getCategories = createServerFn({ method: "GET" }).handler(
-	async () => {
-		const allCategories = await db
-			.select()
-			.from(category)
-			.orderBy(category.parent_category, category.description);
+export const getCategories = createServerFn({ method: "GET" }).handler(() =>
+	Effect.runPromise(
+		Effect.gen(function* () {
+			const db = yield* Db;
 
-		const groupedCategories = {} as { [key: string]: Category[] };
-		allCategories.forEach((category) => {
-			if (!groupedCategories[category.parent_category]) {
-				groupedCategories[category.parent_category] = [];
-			}
-			groupedCategories[category.parent_category].push(category);
-		});
+			const allCategories = yield* db.query((client) =>
+				client
+					.select()
+					.from(category)
+					.orderBy(category.parent_category, category.description),
+			);
 
-		const categoryList = Object.keys(groupedCategories).map(
-			(parentCategory) => ({
-				parentCategory,
-				subCategories: groupedCategories[parentCategory],
-			}),
-		);
+			const groupedCategories = {} as { [key: string]: Category[] };
+			allCategories.forEach((category) => {
+				if (!groupedCategories[category.parent_category]) {
+					groupedCategories[category.parent_category] = [];
+				}
+				groupedCategories[category.parent_category].push(category);
+			});
 
-		return categoryList;
-	},
+			const categoryList = Object.keys(groupedCategories).map(
+				(parentCategory) => ({
+					parentCategory,
+					subCategories: groupedCategories[parentCategory],
+				}),
+			);
+
+			return categoryList;
+		}).pipe(Effect.provide(AppLive)),
+	),
 );

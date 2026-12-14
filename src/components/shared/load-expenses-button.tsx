@@ -11,7 +11,7 @@ export default function LoadExpensesButton() {
 		mutationFn: () => loadExpenses(),
 		onSuccess: async (data) => {
 			await queryClient.invalidateQueries();
-			toast.success(data?.message ?? "Load successful");
+			toast.success(data ?? "Load successful");
 		},
 		onError: async () => {
 			toast.error("Load unsuccessful", {

@@ -1,25 +1,29 @@
 import { createServerFn } from "@tanstack/react-start";
 import { eq, sql } from "drizzle-orm";
-import { db } from "@/db";
+import { Effect } from "effect";
 import { expense } from "@/db/schema";
 import { transactionDateTz } from "@/lib/get-time-zone-dates";
-import { getUser } from "./get-user";
+import { Db } from "@/server/effect/db";
+import { AppLive } from "@/server/effect/layers";
+import { requireUser } from "./current-user";
 
-export const getMonthlyTotals = createServerFn({ method: "GET" }).handler(
-	async () => {
-		const user = await getUser();
-		if (!user) {
-			throw new Error("Invalid User");
-		}
+export const getMonthlyTotals = createServerFn({ method: "GET" }).handler(() =>
+	Effect.runPromise(
+		Effect.gen(function* () {
+			const user = yield* requireUser;
+			const db = yield* Db;
 
-		return db
-			.select({
-				month_date: sql<string>`DATE_TRUNC('month', ${transactionDateTz})`,
-				amount: sql<number>`round(SUM(amount))::float`,
-			})
-			.from(expense)
-			.where(eq(expense.user_id, user.id))
-			.groupBy(sql`DATE_TRUNC('month', ${transactionDateTz})`)
-			.orderBy(sql`DATE_TRUNC('month', ${transactionDateTz})`);
-	},
+			return yield* db.query((client) =>
+				client
+					.select({
+						month_date: sql<string>`DATE_TRUNC('month', ${transactionDateTz})`,
+						amount: sql<number>`round(SUM(amount))::float`,
+					})
+					.from(expense)
+					.where(eq(expense.user_id, user.id))
+					.groupBy(sql`DATE_TRUNC('month', ${transactionDateTz})`)
+					.orderBy(sql`DATE_TRUNC('month', ${transactionDateTz})`),
+			);
+		}).pipe(Effect.provide(AppLive)),
+	),
 );
