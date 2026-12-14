@@ -29,6 +29,7 @@ export const loadExpenses = createServerFn({ method: "POST" }).handler(
 			host: process.env.SMTP_SERVER || "imap.gmail.com",
 			port: parseInt(process.env.SMTP_PORT || "993"),
 			secure: true,
+			logger: false,
 			auth: {
 				user: process.env.EMAIL_USER as string,
 				pass: process.env.EMAIL_USER_PASSWORD as string,
