@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { eq, max, sql } from "drizzle-orm";
+import { and, eq, inArray, max, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { simpleParser } from "mailparser";
-import { expense, payee } from "@/db/schema";
+import { expense, mailSyncState, payee } from "@/db/schema";
 import { ImapError, MailParseError } from "@/lib/effect";
 import { Db } from "@/server/effect/db";
 import { AppLive } from "@/server/effect/layers";
@@ -101,53 +101,108 @@ function parseMailRows(html: string, emailDate: Date | null): ParsedMail[] {
 
 type MailOutcome = { message: string };
 
+type SessionResult =
+	| { kind: "no-expenses" }
+	| {
+			kind: "up-to-date";
+			uidValidity: string;
+			maxSeenUid: number;
+	  }
+	| {
+			kind: "parsed";
+			uidValidity: string;
+			maxSeenUid: number;
+			parsedMails: ParsedMail[];
+			newPayeeMap: Map<string, NewPayee>;
+	  };
+
 const loadExpensesProgram = Effect.gen(function* () {
 	const user = yield* requireUser;
 	const mailClient = yield* MailClient;
 	const db = yield* Db;
 
-	// Get date after which emails will be processed
-	const latestDateRows = yield* db.query((client) =>
-		client
-			.select({ latestDate: max(expense.transaction_date) })
-			.from(expense)
-			.where(eq(expense.user_id, user.id)),
-	);
+	// Read the sync cursor + latest stored transaction in parallel
+	const [syncStateRows, latestDateRows] = yield* Effect.all([
+		db.query((client) =>
+			client
+				.select()
+				.from(mailSyncState)
+				.where(eq(mailSyncState.user_id, user.id))
+				.limit(1),
+		),
+		db.query((client) =>
+			client
+				.select({ latestDate: max(expense.transaction_date) })
+				.from(expense)
+				.where(eq(expense.user_id, user.id)),
+		),
+	]);
 
+	const syncState = syncStateRows[0];
 	const latestDate = latestDateRows[0]?.latestDate;
 
-	if (!latestDate) {
+	if (!syncState && !latestDate) {
 		return {
 			message: "No expenses added yet. Please do a full load",
 		} as MailOutcome;
 	}
 
-	// Fetch + parse pipeline. The async block lets parse jobs start while the
-	// next mail body is still downloading, so the total time is
-	// ~max(network, parse) instead of network + parse.
-	const outcome = yield* mailClient.useSession((client) =>
+	// UID-incremental sync. With a valid cursor only mails newer than the
+	// cursor are searched — same-day mails are never re-downloaded, and the
+	// "up-to-date" check costs one cheap UID search. Falls back to the
+	// date-based window when there is no cursor or UIDVALIDITY changed.
+	const sessionResult = yield* mailClient.useSession((client) =>
+		// The async block is required: the fetch iterator is awaited while
+		// parse jobs start as each body arrives (fetch/parse overlapped).
 		Effect.tryPromise({
 			try: async () => {
-				// Get list of all mail IDS
-				const mailIds = await client.search({
-					since: latestDate,
-					from: process.env.CHECK_MAIL,
-				});
+				const uidValidity = client.mailbox
+					? String(client.mailbox.uidValidity)
+					: null;
+				const hasValidCursor =
+					!!syncState && !!uidValidity && syncState.uidvalidity === uidValidity;
 
-				// No mails are found
-				if (!mailIds || !mailIds.length) {
-					return null;
+				// Which mails are candidates?
+				let candidateUids: number[] = [];
+				if (hasValidCursor) {
+					const result = await client.search(
+						{
+							uid: `${syncState.last_uid + 1}:*`,
+							from: process.env.CHECK_MAIL,
+						},
+						{ uid: true },
+					);
+					candidateUids = result || [];
+				} else {
+					if (!latestDate) {
+						return { kind: "no-expenses" } as SessionResult;
+					}
+					const result = await client.search(
+						{
+							since: latestDate,
+							from: process.env.CHECK_MAIL,
+						},
+						{ uid: true },
+					);
+					candidateUids = result || [];
 				}
 
-				// Get mail content for all mail IDs
-				const mailIterableList = client.fetch(
-					{ seq: mailIds.join(",") },
-					{ source: true },
-				);
+				// Nothing new in the mailbox — the cheap "up-to-date" path
+				if (!candidateUids.length) {
+					return {
+						kind: "up-to-date",
+						uidValidity: uidValidity ?? "",
+						maxSeenUid: hasValidCursor ? syncState.last_uid : 0,
+					} as SessionResult;
+				}
 
-				// Kick off a parse job per mail as its source arrives
+				// Download + parse only the candidate mails, overlapped with the
+				// network fetch (a parse job starts as each body arrives)
 				const parseJobs: Promise<ParsedMail[]>[] = [];
-				for await (const mail of mailIterableList) {
+				for await (const mail of client.fetch(
+					{ uid: candidateUids.join(",") },
+					{ source: true },
+				)) {
 					parseJobs.push(
 						simpleParser(mail.source!).then((parsedEmail) =>
 							parseMailRows(
@@ -191,47 +246,162 @@ const loadExpensesProgram = Effect.gen(function* () {
 					}
 				}
 
-				return { parsedMails, newPayeeMap };
+				// The cursor covers every candidate UID (UIDs grow monotonically)
+				const maxSeenUid = Math.max(
+					hasValidCursor ? syncState.last_uid : 0,
+					...candidateUids,
+				);
+
+				return {
+					kind: "parsed",
+					uidValidity: uidValidity ?? "",
+					maxSeenUid,
+					parsedMails,
+					newPayeeMap,
+				} as SessionResult;
 			},
 			catch: (cause) =>
 				cause instanceof MailParseError ? cause : new ImapError({ cause }),
 		}),
 	);
 
-	// No mails are found
-	if (!outcome) {
-		return { message: "No new mails found" } as MailOutcome;
+	// No expenses stored yet (bootstrap handled by the date fallback above)
+	if (sessionResult.kind === "no-expenses") {
+		return {
+			message: "No expenses added yet. Please do a full load",
+		} as MailOutcome;
 	}
 
-	const { parsedMails, newPayeeMap } = outcome;
+	const { uidValidity, maxSeenUid } = sessionResult;
 
-	// Prepare data to be inserted for payees
-	const newPayees = Array.from(newPayeeMap.values());
+	// Advance the cursor on every accounted-for path
+	if (uidValidity && maxSeenUid > (syncState?.last_uid ?? 0)) {
+		yield* db.query((client) =>
+			client
+				.insert(mailSyncState)
+				.values({
+					user_id: user.id,
+					uidvalidity: uidValidity,
+					last_uid: maxSeenUid,
+				})
+				.onConflictDoUpdate({
+					target: mailSyncState.user_id,
+					set: {
+						uidvalidity: uidValidity,
+						last_uid: maxSeenUid,
+						updated_at: new Date(),
+					},
+				}),
+		);
+	}
 
-	// Upsert payees
-	yield* db.query((client) =>
+	if (sessionResult.kind === "up-to-date") {
+		return { message: "Data up-to date" } as MailOutcome;
+	}
+
+	const { parsedMails, newPayeeMap } = sessionResult;
+
+	// Nothing parsed at all (e.g. only FAILED transactions in the window)
+	if (parsedMails.length === 0) {
+		return { message: "Data up-to date" } as MailOutcome;
+	}
+
+	// Check which mails are already stored before touching any writes.
+	// Keeps the loader idempotent even when the cursor was missing or reset.
+	const parsedRefs = parsedMails.map((mail) => mail.upi_ref_no);
+	const existingRefs = yield* db.query((client) =>
 		client
-			.insert(payee)
-			.values(newPayees)
-			.onConflictDoUpdate({
-				target: payee.payee_upi_id,
-				set: { name: sql`excluded.name` },
-			}),
+			.select({ upi_ref_no: expense.upi_ref_no })
+			.from(expense)
+			.where(
+				and(
+					eq(expense.user_id, user.id),
+					inArray(expense.upi_ref_no, parsedRefs),
+				),
+			),
 	);
 
-	// Get all payees from DB
-	const dbPayees = yield* db.query((client) =>
+	const knownRefs = new Set(existingRefs.map((row) => row.upi_ref_no));
+	const newMails = parsedMails.filter(
+		(mail) => !knownRefs.has(mail.upi_ref_no),
+	);
+
+	if (newMails.length === 0) {
+		return { message: "Data up-to date" } as MailOutcome;
+	}
+
+	// Get only the payees relevant to the new mails (was: all user payees)
+	const newPayeeUpiIds = Array.from(
+		new Set(newMails.map((mail) => mail.payee_upi_id)),
+	);
+	const relevantPayees = yield* db.query((client) =>
 		client
-			.select({ payee_upi_id: payee.payee_upi_id, id: payee.id })
+			.select({
+				payee_upi_id: payee.payee_upi_id,
+				id: payee.id,
+				name: payee.name,
+			})
 			.from(payee)
-			.where(eq(payee.user_id, user.id)),
+			.where(
+				and(
+					eq(payee.user_id, user.id),
+					inArray(payee.payee_upi_id, newPayeeUpiIds),
+				),
+			),
 	);
+
+	const relevantPayeeMap = new Map(
+		relevantPayees.map((p) => [p.payee_upi_id, p]),
+	);
+
+	// Upsert only payees that are new or renamed
+	const newPayees = newPayeeUpiIds
+		.map((payee_upi_id) => {
+			const existing = relevantPayeeMap.get(payee_upi_id);
+			const name = newPayeeMap.get(payee_upi_id)?.name ?? "";
+			if (existing && existing.name === name) {
+				return null;
+			}
+			return { payee_upi_id, name, user_id: user.id };
+		})
+		.filter(
+			(p): p is { payee_upi_id: string; name: string; user_id: string } =>
+				p !== null,
+		);
+
+	if (newPayees.length > 0) {
+		yield* db.query((client) =>
+			client
+				.insert(payee)
+				.values(newPayees)
+				.onConflictDoUpdate({
+					target: payee.payee_upi_id,
+					set: { name: sql`excluded.name` },
+				}),
+		);
+	}
+
+	// Re-fetch scoped payees (covers rows inserted above)
+	const scopedPayees =
+		newPayees.length > 0
+			? yield* db.query((client) =>
+					client
+						.select({ payee_upi_id: payee.payee_upi_id, id: payee.id })
+						.from(payee)
+						.where(
+							and(
+								eq(payee.user_id, user.id),
+								inArray(payee.payee_upi_id, newPayeeUpiIds),
+							),
+						),
+				)
+			: relevantPayees.map((p) => ({ payee_upi_id: p.payee_upi_id, id: p.id }));
 
 	// Build map
-	const payeeIdMap = new Map(dbPayees.map((p) => [p.payee_upi_id, p.id]));
+	const payeeIdMap = new Map(scopedPayees.map((p) => [p.payee_upi_id, p.id]));
 
 	// Prepare data for insert
-	const expensesToInsert = parsedMails.map((mail) => {
+	const expensesToInsert = newMails.map((mail) => {
 		const payeeId = payeeIdMap.get(mail.payee_upi_id);
 
 		return {

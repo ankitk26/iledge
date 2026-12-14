@@ -1,4 +1,5 @@
 import {
+	bigint,
 	decimal,
 	integer,
 	pgTable,
@@ -56,3 +57,19 @@ export const expense = pgTable("expense", {
 });
 
 export type Category = typeof category.$inferSelect;
+
+/**
+ * Per-user IMAP incremental-sync cursor for the expense mail loader.
+ * Lets a sync start from "UID last_uid + 1" instead of re-downloading
+ * same-day mail bodies on every run.
+ */
+export const mailSyncState = pgTable("mail_sync_state", {
+	user_id: text("user_id")
+		.primaryKey()
+		.references(() => user.id, { onDelete: "cascade" }),
+	uidvalidity: text("uidvalidity").notNull(),
+	last_uid: bigint("last_uid", { mode: "number" }).notNull(),
+	...timestamps,
+});
+
+export type MailSyncState = typeof mailSyncState.$inferSelect;

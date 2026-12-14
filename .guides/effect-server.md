@@ -83,6 +83,28 @@ unknowns into `DbError`/`ImapError` — never let raw exceptions cross.
 - **upi/imap env vars** are read from `process.env` directly; IDS now includes
   masked self-VPAs (`XX0157`, `XXit51`, `XX51-1`) for self-payment detection.
 
+## Incremental mail sync (UID cursor)
+
+`mail_sync_state` (per user): `uidvalidity` + `last_uid` — an IMAP sync cursor.
+
+- **Cursor valid** → `search({ uid: "last_uid+1:*", from })` returns only
+  genuinely new mails. Empty result = "Data up-to date" with **no** body
+  fetches, no parse, no writes.
+- **No cursor / UIDVALIDITY changed** → date-based fallback (since the latest
+  stored transaction), then the cursor is recorded.
+- Cursor = max UID of the *filtered* (CHECK_MAIL) candidates — never the
+  max mailbox UID, or a personal mail with a higher UID would cause skips.
+- Cursor advances even when the parsed window yields nothing (FAILED mails
+  are accounted for), so we never re-download them.
+- Ref-check (`upi_ref_no` set membership) stays as the idempotency net for
+  fallback windows.
+
+Connection reuse lives in `MailClientLive`: the IMAP connection is cached
+module-level, health-checked (`usable && authenticated && mailbox`),
+serialized with a `Semaphore.makeUnsafe(1)`, and evicted + retried once with
+a fresh connection on `ImapError`. Measured: repeated "up-to-date" syncs
+5.7s (first, cold) → ~1.6s (warm cursor + reused connection).
+
 ## Pending upgrade path
 
 `drizzle-orm/effect-postgres` (Services/Layers native driver) exists only in
