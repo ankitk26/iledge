@@ -12,7 +12,7 @@ export default function TodayExpenses() {
 				</CardTitle>
 			</CardHeader>
 			<CardContent>
-				<Suspense fallback={<Skeleton className="h-6 w-full" />}>
+				<Suspense fallback={<Skeleton className="h-8 w-32" />}>
 					<TodayExpensesData />
 				</Suspense>
 			</CardContent>

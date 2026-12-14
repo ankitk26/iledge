@@ -13,7 +13,7 @@ export default function XAxisTick({ x, y, payload }: any) {
 				y={0}
 				textAnchor="middle"
 				fontSize={12}
-				fill="var(--bar-fill)"
+				className="fill-muted-foreground"
 			>
 				<tspan x={0} dy="0">
 					{shortMonth}

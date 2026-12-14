@@ -12,7 +12,7 @@ export default function CurrWeekExpenses() {
 				</CardTitle>
 			</CardHeader>
 			<CardContent>
-				<Suspense fallback={<Skeleton className="h-6 w-full" />}>
+				<Suspense fallback={<Skeleton className="h-8 w-32" />}>
 					<CurrWeekExpensesData />
 				</Suspense>
 			</CardContent>

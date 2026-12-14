@@ -35,7 +35,7 @@ export const Route = createFileRoute("/_protected/expenses")({
 
 function RouteComponent() {
 	return (
-		<div className="space-y-12">
+		<div className="space-y-8">
 			<Suspense fallback={<MonthlyExpensesChartSkeleton />}>
 				<MonthWiseExpensesChart />
 			</Suspense>

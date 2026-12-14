@@ -15,7 +15,7 @@ export default function CurrMonthExpenses() {
 				fallback={
 					<>
 						<CardContent>
-							<Skeleton className="h-6 w-full" />
+							<Skeleton className="h-8 w-32" />
 						</CardContent>
 						<CardContent className="pt-0">
 							<Skeleton className="h-3 w-32" />

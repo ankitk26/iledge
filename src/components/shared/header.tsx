@@ -17,28 +17,28 @@ export default function Header() {
 				<Link to="/" className="text-xl font-semibold">
 					iledge
 				</Link>
-				<div className="hidden space-x-6 lg:flex">
+				<div className="hidden items-center space-x-6 lg:flex">
 					<Link
 						to="/expenses"
-						className="hover:text-foreground/70 hover:underline"
+						className="text-xs font-semibold tracking-widest text-muted-foreground uppercase transition-colors hover:text-foreground data-[status=active]:text-foreground data-[status=active]:underline data-[status=active]:underline-offset-4"
 					>
 						Expenses
 					</Link>
 					<Link
 						to="/insights"
-						className="hover:text-foreground/70 hover:underline"
+						className="text-xs font-semibold tracking-widest text-muted-foreground uppercase transition-colors hover:text-foreground data-[status=active]:text-foreground data-[status=active]:underline data-[status=active]:underline-offset-4"
 					>
 						Insights
 					</Link>
 					<Link
 						to="/admin"
-						className="hover:text-foreground/70 hover:underline"
+						className="text-xs font-semibold tracking-widest text-muted-foreground uppercase transition-colors hover:text-foreground data-[status=active]:text-foreground data-[status=active]:underline data-[status=active]:underline-offset-4"
 					>
 						Admin
 					</Link>
 					<Link
 						to="/search"
-						className="hover:text-foreground/70 hover:underline"
+						className="text-xs font-semibold tracking-widest text-muted-foreground uppercase transition-colors hover:text-foreground data-[status=active]:text-foreground data-[status=active]:underline data-[status=active]:underline-offset-4"
 					>
 						Search
 					</Link>
