@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { runServerFn } from "@/lib/effect";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { category, payee } from "@/db/schema";
@@ -7,7 +8,8 @@ import { AppLive } from "@/server/effect/layers";
 import { requireUser } from "./current-user";
 
 export const getPayees = createServerFn({ method: "GET" }).handler(() =>
-	Effect.runPromise(
+	runServerFn(
+		"getPayees",
 		Effect.gen(function* () {
 			const user = yield* requireUser;
 			const db = yield* Db;

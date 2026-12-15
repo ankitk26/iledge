@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { runServerFn } from "@/lib/effect";
 import { Effect } from "effect";
 import { Category, category } from "@/db/schema";
 import { Db } from "@/server/effect/db";
@@ -6,7 +7,8 @@ import { AppLive } from "@/server/effect/layers";
 import { requireUser } from "./current-user";
 
 export const getCategories = createServerFn({ method: "GET" }).handler(() =>
-	Effect.runPromise(
+	runServerFn(
+		"getCategories",
 		Effect.gen(function* () {
 			// Reference data only, but every server fn requires a session —
 			// no anonymous endpoints.

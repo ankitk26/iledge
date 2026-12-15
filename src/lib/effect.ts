@@ -45,3 +45,23 @@ export const trySync = <A>(block: () => A): Effect.Effect<A, DbError> =>
 		try: block,
 		catch: (cause) => new DbError({ cause }),
 	});
+
+/**
+ * Run a server-fn program so failures never carry internals to the
+ * browser. TanStack Start serializes a rejected Error — including its own
+ * enumerable properties, such as DbError's raw drizzle/pg cause with SQL
+ * text and schema details — so the client must receive a bare Error with
+ * a fixed public message; the tagged error is logged server-side first.
+ */
+export const runServerFn = <A>(
+	name: string,
+	program: Effect.Effect<A, unknown>,
+): Promise<A> =>
+	Effect.runPromise(
+		program.pipe(
+			Effect.tapError((error) => Effect.logError(`${name} failed`, error)),
+			Effect.catch(() =>
+				Effect.fail(new Error("Something went wrong. Try again later")),
+			),
+		),
+	);

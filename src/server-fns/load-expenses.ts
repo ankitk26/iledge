@@ -3,7 +3,7 @@ import { and, eq, inArray, max, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { simpleParser } from "mailparser";
 import { expense, mailSyncState, payee } from "@/db/schema";
-import { ImapError, MailParseError } from "@/lib/effect";
+import { ImapError, MailParseError, runServerFn } from "@/lib/effect";
 import { Db } from "@/server/effect/db";
 import { AppLive } from "@/server/effect/layers";
 import { MailClient } from "@/server/effect/mail";
@@ -25,6 +25,72 @@ type NewPayee = Pick<ParsedMail, "payee_upi_id" | "name"> & { user_id: string };
 // A targeted regex over the raw HTML is ~3x faster than a full DOM parse
 // (validated against the full mail archive: identical output to cheerio).
 const GMAIL_MSG_SPAN = /<span[^>]*class="gmailmsg"[^>]*>([\s\S]*?)<\/span>/gi;
+
+/**
+ * The From header of an inbound mail is attacker-spoofable, so a mail is
+ * only trusted when BOTH the From address matches the expected sender AND
+ * its Authentication-Results header carries a DKIM or SPF `pass` aligned
+ * with that sender's domain — an attacker cannot produce a DKIM pass for
+ * a domain they do not control.
+ */
+function escapeRegExp(value: string) {
+	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * RFC 8601 puts each mechanism result in its own `;`-separated clause
+ * (`dkim=pass header.i=@…`, `spf=pass smtp.mailfrom=…`). A pass claim is
+ * only trusted when the PASSING clause itself is aligned with the
+ * expected sender's domain. Scanning the whole header would let a
+ * FAILING clause satisfy the alignment: a failing SPF clause still
+ * carries `smtp.mailfrom=<the sender's address>`, and a bogus
+ * DKIM-Signature with d=<the bank's domain> is reported as
+ * `dkim=fail header.i=@<the bank's domain>`.
+ */
+function hasAlignedPass(results: string, domain: string): boolean {
+	const escaped = escapeRegExp(domain);
+	for (const clause of results.split(";")) {
+		const body = clause.trim();
+		if (/^dkim=pass\b/.test(body)) {
+			// A passing DKIM clause is cryptographically bound to the
+			// signer's domain, so its header.i/header.d cannot be the
+			// attacker's claim
+			const aligned = new RegExp(
+				`(?:^|\\s)header\\.(?:i|d)=([^;\\s]*@)?${escaped}(?=[\\s]|$)`,
+			);
+			if (aligned.test(body)) return true;
+		} else if (/^spf=pass\b/.test(body)) {
+			// A passing SPF clause means the sending IP was authorized by
+			// the domain in smtp.mailfrom — the attacker cannot get a pass
+			// for the bank's domain from their own infrastructure
+			const aligned = new RegExp(
+				`(?:^|\\s)smtp\\.mail(?:from)?=([^;\\s]*@)?${escaped}(?=[\\s]|$)`,
+			);
+			if (aligned.test(body)) return true;
+		}
+	}
+	return false;
+}
+
+function isTrustedSender(
+	parsed: {
+		from?: { value?: { address?: string }[] };
+		headers: Map<string, unknown>;
+	},
+	expectedFrom: string | undefined,
+): boolean {
+	const expected = (expectedFrom || "").trim().toLowerCase();
+	if (!expected || !expected.includes("@")) return false;
+
+	const from = parsed.from?.value?.[0]?.address?.toLowerCase() || "";
+	if (from !== expected) return false;
+
+	const domain = expected.split("@")[1]!;
+	const results = String(parsed.headers.get("authentication-results") || "").toLowerCase();
+	if (!results) return false;
+
+	return hasAlignedPass(results, domain);
+}
 
 function decodeEntities(value: string) {
 	return value
@@ -76,9 +142,19 @@ function parseMailRows(html: string, emailDate: Date | null): ParsedMail[] {
 				case "Payee Name":
 					data.name = value;
 					break;
-				case "Amount":
-					data.amount = value;
+				case "Amount": {
+					// Strict numeric validation: normalize currency formatting
+					// (₹, thousands commas, spaces), then accept only a plain
+					// decimal. A forged mail must not smuggle a non-numeric
+					// amount into the decimal column or past the sign
+					// inversion; anything else is dropped (amount stays
+					// undefined, so the `complete` check below skips the mail).
+					const digits = value.replace(/[₹,\s]/g, "");
+					if (/^\d+(?:\.\d+)?$/.test(digits)) {
+						data.amount = digits;
+					}
 					break;
+				}
 				case "Transaction Date":
 					data.transaction_date = emailDate ?? new Date();
 					break;
@@ -99,7 +175,7 @@ function parseMailRows(html: string, emailDate: Date | null): ParsedMail[] {
 	return mails;
 }
 
-type MailOutcome = { message: string };
+type MailOutcome = { message: string; ok?: boolean };
 
 // Per-user sync throttle: at most one in-flight mail sync per user and a
 // cooldown between syncs. Unthrottled, a single user (or tab) can hammer
@@ -109,6 +185,32 @@ type MailOutcome = { message: string };
 const SYNC_COOLDOWN_MS = 30_000;
 const lastSyncAt = new Map<string, number>();
 const inFlight = new Set<string>();
+
+// Hard cap on any single mail parsed. simpleParser buffers every
+// attachment and the full HTML with no size cap, so one oversized
+// attacker-crafted mail could OOM the server — and a crashed sync never
+// advances the cursor, repeating the crash on every sync. Genuine bank
+// notification mails are a few KB.
+const MAX_MAIL_BYTES = 512 * 1024;
+
+// Bound the candidate batch per sync. The From-header candidate filter is
+// a substring match, so a mailbox flood of matching spoofed mails could
+// build a giant fetch command (candidateUids.join) or blow the Math.max
+// spread (RangeError) — and since a failed sync never advances the
+// cursor, that would permanently stall ingestion. UIDs are ascending, so
+// the oldest mails go first and the remainder is picked up next sync.
+const MAX_CANDIDATE_MAILS = 200;
+
+/**
+ * Owner-only gate for mail sync. The sync reads the ONE shared mailbox
+ * configured in env ([Gmail]/All Mail) and copies every transaction it
+ * finds into the caller's account — so it is restricted to the operator
+ * (role "admin"). The role column is server-set (input:false in auth.ts,
+ * updated directly in the DB) so no user can self-assign it.
+ */
+function isSyncOwner(user: { role: string }): boolean {
+	return user.role === "admin";
+}
 
 type SessionResult =
 	| { kind: "no-expenses" }
@@ -205,20 +307,38 @@ const loadExpensesProgram = Effect.gen(function* () {
 					} as SessionResult;
 				}
 
+				// See MAX_CANDIDATE_MAILS
+				if (candidateUids.length > MAX_CANDIDATE_MAILS) {
+					candidateUids = candidateUids.slice(0, MAX_CANDIDATE_MAILS);
+				}
+
 				// Download + parse only the candidate mails, overlapped with the
 				// network fetch (a parse job starts as each body arrives)
 				const parseJobs: Promise<ParsedMail[]>[] = [];
 				for await (const mail of client.fetch(
 					{ uid: candidateUids.join(",") },
-					{ source: true },
+					{ source: true, size: true },
 				)) {
+					// Skip oversized mails BEFORE parsing (see MAX_MAIL_BYTES)
+					if (typeof mail.size === "number" && mail.size > MAX_MAIL_BYTES) {
+						continue;
+					}
 					parseJobs.push(
-						simpleParser(mail.source!).then((parsedEmail) =>
-							parseMailRows(
+						simpleParser(mail.source!, {
+							// Belt-and-braces parser limits on top of the size cap
+							maxHtmlLengthToParse: MAX_MAIL_BYTES,
+							skipHtmlToText: true,
+						}).then((parsedEmail) => {
+							// Drop any mail that does not verify as genuinely from
+							// the expected sender before its content is parsed
+							if (!isTrustedSender(parsedEmail, process.env.CHECK_MAIL)) {
+								return [];
+							}
+							return parseMailRows(
 								parsedEmail.html || "",
 								parsedEmail.date ?? new Date(),
-							),
-						),
+							);
+						}),
 					);
 				}
 
@@ -267,9 +387,11 @@ const loadExpensesProgram = Effect.gen(function* () {
 				}
 
 				// The cursor covers every candidate UID (UIDs grow monotonically)
-				const maxSeenUid = Math.max(
+				// — reduce instead of Math.max(...spread), which throws
+				// RangeError on very large lists
+				const maxSeenUid = candidateUids.reduce(
+					(max, uid) => (uid > max ? uid : max),
 					hasValidCursor ? syncState.last_uid : 0,
-					...candidateUids,
 				);
 
 				return {
@@ -294,28 +416,36 @@ const loadExpensesProgram = Effect.gen(function* () {
 
 	const { uidValidity, maxSeenUid } = sessionResult;
 
-	// Advance the cursor on every accounted-for path
-	if (uidValidity && maxSeenUid > (syncState?.last_uid ?? 0)) {
-		yield* db.query((client) =>
-			client
-				.insert(mailSyncState)
-				.values({
-					user_id: user.id,
-					uidvalidity: uidValidity,
-					last_uid: maxSeenUid,
-				})
-				.onConflictDoUpdate({
-					target: mailSyncState.user_id,
-					set: {
-						uidvalidity: uidValidity,
-						last_uid: maxSeenUid,
-						updated_at: new Date(),
-					},
-				}),
-		);
-	}
+	/**
+	 * Cursor advance, deferred until AFTER the expense writes succeed.
+	 * Writing it before the inserts (the old order) permanently skipped
+	 * mails whose write failed: the next sync searches only
+	 * `last_uid + 1:*`, so fetched-but-unstored UIDs were never retried.
+	 */
+	const advanceCursor =
+		uidValidity && maxSeenUid > (syncState?.last_uid ?? 0)
+			? db.query((client) =>
+					client
+						.insert(mailSyncState)
+						.values({
+							user_id: user.id,
+							uidvalidity: uidValidity,
+							last_uid: maxSeenUid,
+						})
+						.onConflictDoUpdate({
+							target: mailSyncState.user_id,
+							set: {
+								uidvalidity: uidValidity,
+								last_uid: maxSeenUid,
+								updated_at: new Date(),
+							},
+						}),
+				)
+			: null;
 
 	if (sessionResult.kind === "up-to-date") {
+		// Nothing to write, so the cursor is safe to advance now
+		if (advanceCursor) yield* advanceCursor;
 		return { message: "Data up-to date" } as MailOutcome;
 	}
 
@@ -323,6 +453,8 @@ const loadExpensesProgram = Effect.gen(function* () {
 
 	// Nothing parsed at all (e.g. only FAILED transactions in the window)
 	if (parsedMails.length === 0) {
+		// Nothing to write, so the cursor is safe to advance now
+		if (advanceCursor) yield* advanceCursor;
 		return { message: "Data up-to date" } as MailOutcome;
 	}
 
@@ -347,6 +479,8 @@ const loadExpensesProgram = Effect.gen(function* () {
 	);
 
 	if (newMails.length === 0) {
+		// Nothing to write, so the cursor is safe to advance now
+		if (advanceCursor) yield* advanceCursor;
 		return { message: "Data up-to date" } as MailOutcome;
 	}
 
@@ -451,15 +585,34 @@ const loadExpensesProgram = Effect.gen(function* () {
 			.returning({ upi_ref_no: expense.upi_ref_no }),
 	);
 
+	// Advance the cursor ONLY after the writes above succeeded — a failed
+	// write must not permanently skip those mails (the next sync would
+	// search only last_uid + 1:* and never re-download them).
+	if (advanceCursor) yield* advanceCursor;
+
 	if (insertedRows.length === 0) {
+		// Writes all committed as no-ops, so the cursor is safe to advance now
+		if (advanceCursor) yield* advanceCursor;
 		return { message: "Data up-to date" } as MailOutcome;
 	}
+
+	// Everything committed: only now is it safe to advance the cursor. A
+	// failure above throws, skipping this advance, so the next sync re-searches
+	// the same UID window and retries the failed mails.
+	if (advanceCursor) yield* advanceCursor;
 
 	return { message: "Expenses loaded successfully" } as MailOutcome;
 });
 
 const throttledLoadExpensesProgram = Effect.gen(function* () {
 	const user = yield* requireUser;
+
+	// Owner-only: without this, any registered user could pull the shared
+	// mailbox's entire transaction feed into their own account. Only the
+	// operator (role "admin", server-set) may sync.
+	if (!isSyncOwner(user)) {
+		return { message: "You cannot sync expenses.", ok: false } as MailOutcome;
+	}
 
 	if (inFlight.has(user.id)) {
 		return { message: "A sync is already in progress." } as MailOutcome;
@@ -479,10 +632,13 @@ const throttledLoadExpensesProgram = Effect.gen(function* () {
 });
 
 export const loadExpenses = createServerFn({ method: "POST" }).handler(() =>
-	Effect.runPromise(
+	runServerFn(
+		"loadExpenses",
 		throttledLoadExpensesProgram.pipe(
-			Effect.tapError((error) => Effect.logError("loadExpenses failed", error)),
-			Effect.map((outcome) => outcome.message),
+			Effect.map((outcome) => ({
+				message: outcome.message,
+				ok: outcome.ok !== false,
+			})),
 			Effect.provide(AppLive),
 		),
 	),

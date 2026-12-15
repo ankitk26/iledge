@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { z } from "zod";
 import { payee } from "@/db/schema";
-import { UnauthorizedError } from "@/lib/effect";
+import { runServerFn, UnauthorizedError } from "@/lib/effect";
 import { Db } from "@/server/effect/db";
 import { AppLive } from "@/server/effect/layers";
 import { requireUser } from "./current-user";
@@ -16,7 +16,8 @@ export const updatePayeeCategory = createServerFn({ method: "POST" })
 		}),
 	)
 	.handler(({ data }) =>
-		Effect.runPromise(
+		runServerFn(
+			"updatePayeeCategory",
 			Effect.gen(function* () {
 				const user = yield* requireUser;
 				const db = yield* Db;

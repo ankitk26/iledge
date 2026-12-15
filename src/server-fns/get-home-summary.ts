@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { runServerFn } from "@/lib/effect";
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { Db } from "@/server/effect/db";
@@ -22,7 +23,8 @@ const tz = "Asia/Kolkata";
  * Replaces five separate queries (and five client requests).
  */
 export const getHomeSummary = createServerFn({ method: "GET" }).handler(() =>
-	Effect.runPromise(
+	runServerFn(
+		"getHomeSummary",
 		Effect.gen(function* () {
 			const user = yield* requireUser;
 			const db = yield* Db;

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { runServerFn } from "@/lib/effect";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { z } from "zod";
@@ -19,7 +20,8 @@ export type ExpensesQueryParams = z.infer<typeof fnParams>;
 export const getExpenses = createServerFn({ method: "GET" })
 	.validator(fnParams)
 	.handler(({ data }) =>
-		Effect.runPromise(
+		runServerFn(
+			"getExpenses",
 			Effect.gen(function* () {
 				const user = yield* requireUser;
 				const db = yield* Db;

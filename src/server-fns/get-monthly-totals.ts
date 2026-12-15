@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { runServerFn } from "@/lib/effect";
 import { eq, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { expense } from "@/db/schema";
@@ -8,7 +9,8 @@ import { AppLive } from "@/server/effect/layers";
 import { requireUser } from "./current-user";
 
 export const getMonthlyTotals = createServerFn({ method: "GET" }).handler(() =>
-	Effect.runPromise(
+	runServerFn(
+		"getMonthlyTotals",
 		Effect.gen(function* () {
 			const user = yield* requireUser;
 			const db = yield* Db;

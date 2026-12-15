@@ -9,9 +9,16 @@ export default function LoadExpensesButton() {
 
 	const loadExpensesMutation = useMutation({
 		mutationFn: () => loadExpenses(),
-		onSuccess: async (data) => {
+		onSuccess: async (result) => {
+			if (!result.ok) {
+				// Denied (e.g. non-admin): nothing changed, so don't invalidate
+				toast.error(result.message, {
+					description: "Only the account owner can sync expenses",
+				});
+				return;
+			}
 			await queryClient.invalidateQueries();
-			toast.success(data ?? "Load successful");
+			toast.success(result.message ?? "Load successful");
 		},
 		onError: async () => {
 			toast.error("Load unsuccessful", {

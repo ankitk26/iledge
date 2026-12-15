@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { runServerFn } from "@/lib/effect";
 import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
 import { z } from "zod";
@@ -14,7 +15,8 @@ export const getPayeeById = createServerFn({ method: "GET" })
 		}),
 	)
 	.handler(({ data }) =>
-		Effect.runPromise(
+		runServerFn(
+			"getPayeeById",
 			Effect.gen(function* () {
 				const user = yield* requireUser;
 				const db = yield* Db;
