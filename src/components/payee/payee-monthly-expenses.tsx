@@ -21,7 +21,7 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export default function PayeeMonthlyExpenses({ payees }: { payees: string }) {
-	const { data } = useSuspenseQuery(queries.payees.totalsByMonth(payees));
+	const { data } = useSuspenseQuery(queries.payees.overview(payees));
 	const isDesktopSize = !useIsMobile();
 
 	const paginationInstanceId = "payee-monthly-totals";
@@ -33,7 +33,7 @@ export default function PayeeMonthlyExpenses({ payees }: { payees: string }) {
 		paginationInstanceId,
 		paginationConfig,
 	);
-	const windowedData = getWindowedData(data ?? []);
+	const windowedData = getWindowedData(data.monthly ?? []);
 
 	return (
 		<Card>

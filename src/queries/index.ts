@@ -1,43 +1,19 @@
 import { queryOptions } from "@tanstack/react-query";
 import { getCategories } from "@/server-fns/get-categories";
-import { getCurrentDayTotal } from "@/server-fns/get-current-day-total";
-import { getCurrentWeekTotal } from "@/server-fns/get-current-week-total";
-import { getDailyTotals } from "@/server-fns/get-daily-totals";
 import { ExpensesQueryParams, getExpenses } from "@/server-fns/get-expenses";
-import { getMonthComparison } from "@/server-fns/get-month-comparison";
+import { getHomeSummary } from "@/server-fns/get-home-summary";
 import { getMonthlyTotals } from "@/server-fns/get-monthly-totals";
-import { getPayeeById } from "@/server-fns/get-payee-by-id";
-import { getPayeeDailyTotals } from "@/server-fns/get-payee-daily-totals";
-import { getPayeeMonthStats } from "@/server-fns/get-payee-month-stats";
-import { getPayeeMonthlyCounts } from "@/server-fns/get-payee-monthly-counts";
-import { getPayeeMonthlyTotals } from "@/server-fns/get-payee-monthly-totals";
-import { getPayeeOverallSummary } from "@/server-fns/get-payee-overall-summary";
+import { getPayeeOverview } from "@/server-fns/get-payee-overview";
 import { getPayeeTotals } from "@/server-fns/get-payee-totals";
 import { getPayees } from "@/server-fns/get-payees";
 import { getSearchPayeeIds } from "@/server-fns/get-search-payee-ids";
 import { getUser } from "@/server-fns/get-user";
-import { getWeeklyTotals } from "@/server-fns/get-weekly-totals";
 
 const expenseQueries = {
-	today: queryOptions({
-		queryKey: ["expenses", "today"],
-		queryFn: () => getCurrentDayTotal(),
-	}),
-	currentWeek: queryOptions({
-		queryKey: ["expenses", "currentWeek"],
-		queryFn: () => getCurrentWeekTotal(),
-	}),
-	currentAndPreviousMonth: queryOptions({
-		queryKey: ["expenses", "currentAndPreviousMonth"],
-		queryFn: () => getMonthComparison(),
-	}),
-	byWeek: queryOptions({
-		queryKey: ["expenses", "byWeek"],
-		queryFn: () => getWeeklyTotals(),
-	}),
-	byDay: queryOptions({
-		queryKey: ["expenses", "byDay"],
-		queryFn: () => getDailyTotals(),
+	// Whole dashboard in one request / one SQL round trip
+	home: queryOptions({
+		queryKey: ["home", "summary"],
+		queryFn: () => getHomeSummary(),
 	}),
 	monthlyTotals: queryOptions({
 		queryKey: ["monthly_totals"],
@@ -66,35 +42,11 @@ const payeeQueries = {
 			queryKey: ["payees", "totals", { month, year }],
 			queryFn: () => getPayeeTotals({ data: { month, year } }),
 		}),
-	info: (payeeId: string) =>
+	// Whole payee detail view in one request / one SQL round trip
+	overview: (payees: string) =>
 		queryOptions({
-			queryKey: ["payee", "title", payeeId],
-			queryFn: () => getPayeeById({ data: { payeeId } }),
-		}),
-	currentAndPreviousMonthTotals: (payees: string) =>
-		queryOptions({
-			queryKey: ["payee", "monthStats", payees],
-			queryFn: () => getPayeeMonthStats({ data: { payees } }),
-		}),
-	totalAndAverage: (payees: string) =>
-		queryOptions({
-			queryKey: ["payee", "total", payees],
-			queryFn: () => getPayeeOverallSummary({ data: { payees } }),
-		}),
-	totalsByDay: (payees: string) =>
-		queryOptions({
-			queryKey: ["payee", "dailyTotals", payees],
-			queryFn: () => getPayeeDailyTotals({ data: { payees } }),
-		}),
-	totalsByMonth: (payees: string) =>
-		queryOptions({
-			queryKey: ["payee", "monthlyTotals", payees],
-			queryFn: () => getPayeeMonthlyTotals({ data: { payees } }),
-		}),
-	expenseCountByMonth: (payees: string) =>
-		queryOptions({
-			queryKey: ["payee", "monthlyCounts", payees],
-			queryFn: () => getPayeeMonthlyCounts({ data: { payees } }),
+			queryKey: ["payee", "overview", payees],
+			queryFn: () => getPayeeOverview({ data: { payees } }),
 		}),
 	bySearchQuery: (query?: string) =>
 		queryOptions({

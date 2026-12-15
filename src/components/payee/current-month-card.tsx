@@ -11,18 +11,15 @@ import {
 } from "../ui/card";
 
 export default function CurrentMonthCard({ payees }: { payees: string }) {
-	const { data } = useSuspenseQuery(
-		queries.payees.currentAndPreviousMonthTotals(payees),
-	);
+	const { data } = useSuspenseQuery(queries.payees.overview(payees));
 
-	const currentMonthSpent = data.currentMonthSpent ?? 0;
-	const previousMonthSpent = data.previousMonthSpent ?? 0;
+	const currentMonthSpent = data.monthStats.currentMonthSpent ?? 0;
+	const previousMonthSpent = data.monthStats.previousMonthSpent ?? 0;
 
 	const margin =
 		previousMonthSpent === 0
 			? 0
-			: ((currentMonthSpent - previousMonthSpent) /
-					(data.previousMonthSpent ?? 1)) *
+			: ((currentMonthSpent - previousMonthSpent) / (previousMonthSpent || 1)) *
 				100;
 
 	const marginFormatted = isNaN(margin) ? 0 : Math.abs(margin).toFixed(0);

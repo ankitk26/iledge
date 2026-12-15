@@ -7,10 +7,10 @@ import { CardContent, CardFooter } from "../ui/card";
 const BUDGET = 30000;
 
 export default function CurrMonthExpensesData() {
-	const { data } = useSuspenseQuery(queries.expenses.currentAndPreviousMonth);
+	const { data } = useSuspenseQuery(queries.expenses.home);
 
-	const previousMonthAmount = data[0].previousMonthSpent;
-	const currentMonthAmount = data[0].currentMonthSpent;
+	const previousMonthAmount = data.previousMonth;
+	const currentMonthAmount = data.currentMonth;
 
 	const budgetPercent = Number(
 		((currentMonthAmount / BUDGET) * 100).toFixed(2),

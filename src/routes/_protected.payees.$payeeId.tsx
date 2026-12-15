@@ -26,18 +26,8 @@ export const Route = createFileRoute("/_protected/payees/$payeeId")({
 		}
 	},
 	loader: ({ context, params }) => {
-		const payeeId = params.payeeId;
-
-		context.queryClient.ensureQueryData(queries.payees.info(payeeId));
 		context.queryClient.ensureQueryData(
-			queries.payees.currentAndPreviousMonthTotals(payeeId),
-		);
-		context.queryClient.ensureQueryData(
-			queries.payees.totalAndAverage(payeeId),
-		);
-		context.queryClient.ensureQueryData(queries.payees.totalsByDay(payeeId));
-		context.queryClient.ensureQueryData(
-			queries.payees.expenseCountByMonth(payeeId),
+			queries.payees.overview(params.payeeId),
 		);
 	},
 	component: RouteComponent,

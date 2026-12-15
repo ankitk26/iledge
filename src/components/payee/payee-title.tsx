@@ -7,9 +7,9 @@ import UpdateCategoryButton from "./update-category-button";
 
 export default function PayeeTitle() {
 	const { payeeId } = useParams({ from: "/_protected/payees/$payeeId" });
-	const { data } = useSuspenseQuery(queries.payees.info(payeeId));
+	const { data } = useSuspenseQuery(queries.payees.overview(payeeId));
 
-	const payee = data[0];
+	const payee = data.info[0];
 
 	return (
 		<div className="flex w-full items-center justify-between">
@@ -21,7 +21,14 @@ export default function PayeeTitle() {
 				</Badge>
 			</div>
 
-			<UpdateCategoryButton payee={payee} />
+			<UpdateCategoryButton
+				payee={{
+					id: payee.id,
+					name: payee.name,
+					payee_upi_id: payee.payee_upi_id,
+					category_id: payee.category_id,
+				}}
+			/>
 			<CategoryDialog />
 		</div>
 	);

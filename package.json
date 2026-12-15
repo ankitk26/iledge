@@ -8,6 +8,7 @@
 		"start": "node .output/server/index.mjs",
 		"lint": "oxlint",
 		"fmt": "oxfmt",
+		"bench": "tsx benchmark.ts",
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {

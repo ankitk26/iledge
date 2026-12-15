@@ -11,7 +11,7 @@ import {
 } from "../ui/card";
 
 export default function OverallSpentCard({ payees }: { payees: string }) {
-	const { data } = useSuspenseQuery(queries.payees.totalAndAverage(payees));
+	const { data } = useSuspenseQuery(queries.payees.overview(payees));
 
 	return (
 		<Card className="lg:grid-cols-1">
@@ -21,11 +21,13 @@ export default function OverallSpentCard({ payees }: { payees: string }) {
 				</CardTitle>
 			</CardHeader>
 			<CardContent>
-				<p className="text-3xl">{formatAmount(data[0].total_amount)}</p>
+				<p className="text-3xl">
+					{formatAmount(data.totalAndAverage.total_amount)}
+				</p>
 			</CardContent>
 			<CardFooter className="text-sm">
 				<CalculatorIcon className="mr-2 size-4 text-foreground/70" />
-				{formatAmount(data[0].average_amount)} spent on average
+				{formatAmount(data.totalAndAverage.average_amount)} spent on average
 			</CardFooter>
 		</Card>
 	);

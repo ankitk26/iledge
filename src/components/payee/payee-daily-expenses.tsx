@@ -23,7 +23,7 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export default function PayeeDailyExpenses({ payees }: { payees: string }) {
-	const { data } = useSuspenseQuery(queries.payees.totalsByDay(payees));
+	const { data } = useSuspenseQuery(queries.payees.overview(payees));
 
 	return (
 		<Card>
@@ -31,7 +31,7 @@ export default function PayeeDailyExpenses({ payees }: { payees: string }) {
 				<CardTitle>Daily Expense Breakdown this month</CardTitle>
 			</CardHeader>
 			<CardContent>
-				{data.length === 0 ? (
+				{data.daily.length === 0 ? (
 					<p className="text-center text-sm text-muted-foreground">
 						No expenses this month
 					</p>
@@ -40,7 +40,7 @@ export default function PayeeDailyExpenses({ payees }: { payees: string }) {
 						config={chartConfig}
 						className="mx-auto aspect-auto h-62.5"
 					>
-						<BarChart data={data}>
+						<BarChart data={data.daily}>
 							<CartesianGrid vertical={false} />
 							<YAxis scale="sqrt" hide />
 							<XAxis

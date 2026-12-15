@@ -83,6 +83,46 @@ unknowns into `DbError`/`ImapError` — never let raw exceptions cross.
 - **upi/imap env vars** are read from `process.env` directly; IDS now includes
   masked self-VPAs (`XX0157`, `XXit51`, `XX51-1`) for self-payment detection.
 
+## Benchmark
+
+`pnpm bench` (tsx benchmark.ts) — rerun any time to regression-check:
+
+- **A. Dashboard** — OLD (5 queries in parallel, pre-consolidation SQL) vs
+  NEW (single home-summary statement). Measured: ~55ms vs ~58ms — DB-side
+  **neutral** (the old queries already ran in parallel, so both pay ~1
+  round trip of wall time). The consolidation's real value is elsewhere:
+  5 HTTP requests → 1, one cache entry, one thing to invalidate.
+- **B. Payee** — OLD (6 parallel) vs NEW (1). Measured: ~53ms vs ~47ms.
+- **C. HTTP SSR** — full-page HTML round trip per route (unauthenticated,
+  or authenticated with `BENCH_COOKIE` in .env).
+
+Already-measured app-level wins: repeat navigation = **0 requests**
+(staleTime + prefetch), mail sync 5.7s → 1.6s (UID cursor + connection
+reuse), mail parsing 3x (regex vs cheerio).
+
+Benchmark gotchas (they bit me): Postgres GROUP BY expression matching
+requires SELECT and GROUP BY to render *identical* SQL — embed timezone as
+an inline literal (never a bound param) and reuse the same fragment object;
+drizzle sql templates expand JS arrays into parenthesized lists, so
+`= ANY(${array})` breaks — use `inArray()`/`IN (sql.raw(...))`.
+
+## Query consolidation + cache (app-wide latency)
+
+The app's latency budget is dominated by request count × DB round trips, so:
+
+1. **One SQL per view** — `get-home-summary` (5 queries → 1 statement, all
+   scalars + chart series via `json_build_object`) and `get-payee-overview`
+   (6 queries → 1 statement; shared by the payee page and the search summary
+   via the same cache key). Loaders `ensureQueryData` a single entry.
+2. **staleTime 30s / gcTime 5m / refetchOnWindowFocus off** (router.tsx) —
+   repeat navigations render from cache with **zero network requests**
+   (hover-prefetch via `defaultPreload: "intent"` fills the cache for free).
+3. Measured: payee page SSR = 1 server FN + 1 SQL; repeat nav = 0 requests.
+
+Gotcha: drizzle `sql` templates turn JS array params into parenthesized
+value-lists (`(${...})` — designed for IN). `= ANY(${array})` breaks —
+use `inArray()` or `IN (${sql.raw(joinedInts)})` instead.
+
 ## Incremental mail sync (UID cursor)
 
 `mail_sync_state` (per user): `uidvalidity` + `last_uid` — an IMAP sync cursor.

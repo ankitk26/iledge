@@ -22,9 +22,9 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export default function WeeklyExpenseBreakdownData() {
-	const { data } = useSuspenseQuery(queries.expenses.byWeek);
+	const { data } = useSuspenseQuery(queries.expenses.home);
 
-	if (data.length === 0) {
+	if (data.weekly.length === 0) {
 		return (
 			<p className="text-center text-sm text-muted-foreground">No data found</p>
 		);
@@ -32,7 +32,7 @@ export default function WeeklyExpenseBreakdownData() {
 
 	return (
 		<ChartContainer config={chartConfig} className="mx-auto aspect-auto h-62.5">
-			<BarChart accessibilityLayer data={data}>
+			<BarChart accessibilityLayer data={data.weekly}>
 				<CartesianGrid vertical={false} />
 				<YAxis scale="sqrt" hide />
 				<XAxis dataKey="week" tickLine={false} axisLine={false} />

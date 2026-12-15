@@ -3,9 +3,7 @@ import { formatAmount } from "@/lib/format-amount";
 import { queries } from "@/queries";
 
 export default function CurrWeekExpensesData() {
-	const { data } = useSuspenseQuery(queries.expenses.currentWeek);
+	const { data } = useSuspenseQuery(queries.expenses.home);
 
-	const amount = data.length === 1 ? formatAmount(data[0].amount ?? 0) : 0;
-
-	return <p className="text-3xl">{amount}</p>;
+	return <p className="text-3xl">{formatAmount(data.week)}</p>;
 }

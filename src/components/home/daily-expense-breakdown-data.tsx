@@ -22,9 +22,9 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export default function DailyExpenseBreakdownData() {
-	const { data } = useSuspenseQuery(queries.expenses.byDay);
+	const { data } = useSuspenseQuery(queries.expenses.home);
 
-	if (data.length === 0) {
+	if (data.daily.length === 0) {
 		return (
 			<p className="text-center text-sm text-muted-foreground">No data found</p>
 		);
@@ -32,7 +32,7 @@ export default function DailyExpenseBreakdownData() {
 
 	return (
 		<ChartContainer config={chartConfig} className="mx-auto aspect-auto h-62.5">
-			<BarChart data={data}>
+			<BarChart data={data.daily}>
 				<CartesianGrid vertical={false} />
 				<YAxis scale="sqrt" domain={[0, "auto"]} hide />
 				<XAxis

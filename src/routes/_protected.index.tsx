@@ -6,13 +6,7 @@ import { queries } from "@/queries";
 
 export const Route = createFileRoute("/_protected/")({
 	loader: ({ context }) => {
-		context.queryClient.ensureQueryData(queries.expenses.today);
-		context.queryClient.ensureQueryData(queries.expenses.currentWeek);
-		context.queryClient.ensureQueryData(
-			queries.expenses.currentAndPreviousMonth,
-		);
-		context.queryClient.ensureQueryData(queries.expenses.byWeek);
-		context.queryClient.ensureQueryData(queries.expenses.byDay);
+		context.queryClient.ensureQueryData(queries.expenses.home);
 	},
 	component: RouteComponent,
 });

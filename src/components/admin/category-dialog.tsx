@@ -65,7 +65,7 @@ export default function CategoryDialog() {
 				}),
 
 				queryClient.invalidateQueries({
-					queryKey: queries.payees.info(payeeId.toString()).queryKey,
+					queryKey: queries.payees.overview(payeeId.toString()).queryKey,
 				}),
 			]);
 			toast.success("Category updated");

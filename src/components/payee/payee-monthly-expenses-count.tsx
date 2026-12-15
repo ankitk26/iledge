@@ -32,7 +32,7 @@ export default function PayeeMonthlyExpensesCount({
 }: {
 	payees: string;
 }) {
-	const { data } = useSuspenseQuery(queries.payees.expenseCountByMonth(payees));
+	const { data } = useSuspenseQuery(queries.payees.overview(payees));
 	const isDesktopSize = !useIsMobile();
 
 	const paginationInstanceId = "payee-monthly-counts";
@@ -44,7 +44,7 @@ export default function PayeeMonthlyExpensesCount({
 		paginationInstanceId,
 		paginationConfig,
 	);
-	const windowedData = getWindowedData(data ?? []);
+	const windowedData = getWindowedData(data.counts ?? []);
 
 	return (
 		<Card>
