@@ -1,4 +1,4 @@
-@layer ui-sdk;
+@import "@ui-sdk/core/layer.css";
 
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -239,5 +239,12 @@
 	}
 	html {
 		@apply font-mono;
+	}
+
+	/* Recharts 3 makes chart elements focusable for keyboard navigation, but
+	   Chrome paints its default focus ring on mouse/tap focus too. Keep the
+	   ring for keyboard users only (recharts/recharts#5988). */
+	.recharts-wrapper *:focus:not(:focus-visible) {
+		outline: none;
 	}
 }

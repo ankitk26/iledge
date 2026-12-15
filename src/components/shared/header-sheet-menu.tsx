@@ -18,7 +18,7 @@ export default function HeaderSheetMenu() {
 		<Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
 			<SheetTrigger
 				render={
-					<Button className="lg:hidden">
+					<Button size="icon" className="lg:hidden">
 						<ListIcon />
 					</Button>
 				}
@@ -53,8 +53,10 @@ export default function HeaderSheetMenu() {
 					>
 						Search
 					</Link>
-					<LoadExpensesButton />
-					<ThemeToggle />
+					<div className="flex gap-2">
+						<LoadExpensesButton className="size-9" />
+						<ThemeToggle className="size-9" />
+					</div>
 					<Suspense fallback={<Skeleton className="size-4 rounded-none" />}>
 						<SheetUser />
 					</Suspense>

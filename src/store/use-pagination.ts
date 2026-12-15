@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { useEffect } from "react";
 
 export type PaginationState = {
 	windowStart: number;
@@ -114,7 +115,11 @@ export const setWindowStart = (value: number, instanceId = "default") => {
 	updateInstanceState(instanceId, { windowStart: value });
 };
 
-export const setTotalItems = (count: number, instanceId = "default") => {
+export const setTotalItems = (
+	count: number,
+	instanceId = "default",
+	windowSize?: number,
+) => {
 	const { getInstanceState, updateInstanceState } =
 		usePaginationStore.getState();
 	const state = getInstanceState(instanceId);
@@ -122,7 +127,7 @@ export const setTotalItems = (count: number, instanceId = "default") => {
 	// When setting total items, automatically adjust to show most recent items
 	updateInstanceState(instanceId, {
 		totalItems: count,
-		windowStart: Math.max(0, count - state.windowSize),
+		windowStart: Math.max(0, count - (windowSize ?? state.windowSize)),
 	});
 };
 
@@ -131,25 +136,30 @@ export const usePaginationInstance = (
 	instanceId = "default",
 	options?: Partial<PaginationState>,
 ) => {
-	// Get the store state
-	const state = usePaginationStore((store) => {
-		const instanceState = store.getInstanceState(instanceId);
+	const state = usePaginationStore((store) =>
+		store.getInstanceState(instanceId),
+	);
 
-		// If options are provided and this looks like a default state (i.e., new instance),
-		// apply the options but only do this once
+	// The store copy of the device-dependent config is synced in an effect so
+	// click handlers see current values; mutating during render would loop.
+	useEffect(() => {
+		const current = usePaginationStore.getState().getInstanceState(instanceId);
+		const updates: Partial<PaginationState> = {};
 		if (
-			options &&
-			instanceState.windowStart === DEFAULT_PAGINATION_STATE.windowStart &&
-			instanceState.windowSize === DEFAULT_PAGINATION_STATE.windowSize &&
-			instanceState.navigationStep ===
-				DEFAULT_PAGINATION_STATE.navigationStep &&
-			instanceState.totalItems === DEFAULT_PAGINATION_STATE.totalItems
+			options?.windowSize !== undefined &&
+			current.windowSize !== options.windowSize
 		) {
-			// Update the instance with custom options
-			store.updateInstanceState(instanceId, options);
+			updates.windowSize = options.windowSize;
 		}
-
-		return store.getInstanceState(instanceId);
+		if (
+			options?.navigationStep !== undefined &&
+			current.navigationStep !== options.navigationStep
+		) {
+			updates.navigationStep = options.navigationStep;
+		}
+		if (Object.keys(updates).length > 0) {
+			usePaginationStore.getState().updateInstanceState(instanceId, updates);
+		}
 	});
 
 	return state;
@@ -161,7 +171,12 @@ export const usePaginationControls = (
 	config?: Partial<PaginationState>,
 ) => {
 	const state = usePaginationInstance(instanceId, config);
-	const { windowStart, windowSize, totalItems } = state;
+
+	// Device-dependent values come from the render's config, not the store, so
+	// mobile and desktop are both correct from the first paint.
+	const windowSize = config?.windowSize ?? state.windowSize;
+	const navigationStep = config?.navigationStep ?? state.navigationStep;
+	const { windowStart, totalItems } = state;
 
 	// Derived values
 	const canGoToNewer = windowStart > 0;
@@ -175,10 +190,10 @@ export const usePaginationControls = (
 	const endItem = Math.min(windowStart + windowSize, totalItems);
 
 	// Helper function to get windowed data
-	const getWindowedData = <T>(data: T[]): T[] => {
+	const getWindowedData = <T,>(data: T[]): T[] => {
 		if (data.length !== totalItems) {
 			// Auto-update totalItems if data length has changed
-			setTotalItems(data.length, instanceId);
+			setTotalItems(data.length, instanceId, windowSize);
 			return data.slice(Math.max(0, data.length - windowSize), data.length); // Show most recent items
 		}
 

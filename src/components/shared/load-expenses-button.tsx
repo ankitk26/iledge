@@ -1,10 +1,15 @@
 import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { cn } from "cn";
 import { toast } from "@/components/ui/toast";
 import { loadExpenses } from "@/server-fns/load-expenses";
 import { Button } from "../ui/button";
 
-export default function LoadExpensesButton() {
+export default function LoadExpensesButton({
+	className,
+}: {
+	className?: string;
+}) {
 	const queryClient = useQueryClient();
 
 	const loadExpensesMutation = useMutation({
@@ -27,7 +32,7 @@ export default function LoadExpensesButton() {
 			variant="outline"
 			onClick={() => loadExpensesMutation.mutate()}
 			disabled={loadExpensesMutation.isPending}
-			className="w-full lg:size-9"
+			className={cn("w-full lg:size-9", className)}
 		>
 			{loadExpensesMutation.isPending ? (
 				<ArrowsClockwiseIcon className="animate-spin" />

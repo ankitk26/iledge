@@ -89,12 +89,12 @@ export default function CategoryDialog() {
 				}
 			}}
 		>
-			<DialogContent className="max-w-[425px] md:max-h-[80vh] md:w-[80vw] md:max-w-screen">
-				<DialogHeader className="font-semibold">
+			<DialogContent className="grid-rows-[auto_minmax(0,1fr)_auto]">
+				<DialogHeader className="pr-14 font-semibold">
 					<DialogTitle>Update default category for payee</DialogTitle>
 				</DialogHeader>
 
-				<ScrollArea className="mt-4 max-h-[40vh] w-full flex-1 md:mt-6 md:max-h-[50vh]">
+				<ScrollArea className="min-h-0 w-full">
 					<Suspense fallback={<p>Loading...</p>}>
 						<CategoryDialogContent />
 					</Suspense>

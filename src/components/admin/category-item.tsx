@@ -17,10 +17,10 @@ export default function CategoryItem({ category }: Props) {
 		<Button
 			variant={selectedCategoryId === category.id ? "default" : "secondary"}
 			onClick={() => setSelectedCategoryId(category.id)}
-			className="flex w-full items-center justify-start gap-2 lg:w-fit"
+			className="flex w-full items-center justify-start gap-2 text-left whitespace-normal lg:w-fit"
 		>
-			<CategoryIcon iconName={category.icon_name} className="size-4" />
-			<span className="text-sm" title={category.description}>
+			<CategoryIcon iconName={category.icon_name} className="size-4 shrink-0" />
+			<span className="min-w-0 text-sm" title={category.description}>
 				{category.description}
 			</span>
 		</Button>

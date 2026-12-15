@@ -35,26 +35,26 @@ export default function PayeeItem({ payee }: Props) {
 
 	return (
 		<Card>
-			<CardContent className="flex items-center justify-between gap-8 px-4">
-				<div className="flex flex-1 items-center gap-4">
+			<CardContent className="flex items-center justify-between gap-4 px-4">
+				<div className="flex min-w-0 flex-1 items-center gap-4">
 					<Avatar className="hidden size-12 lg:inline">
 						<AvatarFallback>{avatarFallbackValue}</AvatarFallback>
 					</Avatar>
 
 					<div className="flex min-w-0 flex-col items-start gap-1">
-						<p className="text-sm">{payee.payeeName}</p>
+						<p className="min-w-0 max-w-full truncate text-sm">{payee.payeeName}</p>
 						<Link
 							to="/payees/$payeeId"
 							params={{ payeeId: payee.payeeId.toString() }}
-							className="text-sm text-muted-foreground"
+							className="min-w-0 max-w-full truncate text-sm text-muted-foreground"
 						>
 							{payee.payeeUpiId}
 						</Link>
 						<Badge
 							variant="outline"
-							className="inline-flex lg:hidden lg:py-1.5"
+							className="max-w-full inline-flex lg:hidden lg:py-1.5"
 						>
-							{payee.categoryDescription}
+							<span className="truncate">{payee.categoryDescription}</span>
 						</Badge>
 					</div>
 				</div>
@@ -65,6 +65,7 @@ export default function PayeeItem({ payee }: Props) {
 					</Badge>
 					<Button
 						size="icon"
+						aria-label={`Edit category for ${payee.payeeName}`}
 						onClick={() => {
 							setSelectedPayeeId(payee.payeeId);
 							setSelectedCategoryId(payee.categoryId);
