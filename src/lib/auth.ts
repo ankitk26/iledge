@@ -24,6 +24,12 @@ export const auth = betterAuth({
 		updateAge: 60 * 30,
 	},
 
+	// Only the deployment origin may talk to the auth API (baseURL is also
+	// trusted implicitly; pinning it here makes that guarantee explicit).
+	trustedOrigins: process.env.BETTER_AUTH_URL
+		? [process.env.BETTER_AUTH_URL]
+		: undefined,
+
 	rateLimit: {
 		window: 60, // 1 minute
 		max: 20, // 20 requests per minute

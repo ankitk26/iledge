@@ -41,7 +41,30 @@ export const getPayeeOverview = createServerFn({ method: "GET" })
 				const user = yield* requireUser;
 				const db = yield* Db;
 
-				const payeeIds = data.payees.split(",").map((p) => parseInt(p));
+				// Validate: strict integer parse, no NaN/0/negatives. The ids go
+			// into the SQL below as bound parameters (sql.join), never via
+			// sql.raw string concatenation.
+			const payeeIds = data.payees
+				.split(",")
+				.map((p) => Number.parseInt(p, 10))
+				.filter((n) => Number.isSafeInteger(n) && n > 0);
+
+			if (payeeIds.length === 0) {
+				return {
+					info: [],
+					monthStats: { currentMonthSpent: 0, previousMonthSpent: 0 },
+					totalAndAverage: { total_amount: 0, average_amount: 0 },
+					daily: [],
+					monthly: [],
+					counts: [],
+				} as PayeeOverview;
+			}
+
+			// Parameterized IN (...) list
+			const payeeIdList = sql.join(
+				payeeIds.map((id) => sql`${id}`),
+				sql`, `,
+			);
 
 				const result = yield* db.query((client) =>
 					client.execute(sql`
@@ -53,7 +76,7 @@ export const getPayeeOverview = createServerFn({ method: "GET" })
 								))
 								FROM payee p
 								JOIN category c ON p.category_id = c.id
-								WHERE p.user_id = ${user.id} AND p.id IN (${sql.raw(payeeIds.join(","))})
+								WHERE p.user_id = ${user.id} AND p.id IN (${payeeIdList})
 							), '[]'::json),
 							'monthStats', (
 								SELECT json_build_object(
@@ -67,7 +90,7 @@ export const getPayeeOverview = createServerFn({ method: "GET" })
 								FROM expense e
 								JOIN payee p ON e.payee_id = p.id
 								WHERE p.user_id = ${user.id} AND e.user_id = ${user.id}
-									AND p.id IN (${sql.raw(payeeIds.join(","))})
+									AND p.id IN (${payeeIdList})
 									AND (e.transaction_date AT TIME ZONE ${tz}) >= DATE_TRUNC('month', NOW() AT TIME ZONE ${tz}) - INTERVAL '1 month'
 							),
 							'totalAndAverage', (
@@ -78,7 +101,7 @@ export const getPayeeOverview = createServerFn({ method: "GET" })
 								FROM expense e
 								JOIN payee p ON e.payee_id = p.id
 								WHERE p.user_id = ${user.id} AND e.user_id = ${user.id}
-									AND p.id IN (${sql.raw(payeeIds.join(","))})
+									AND p.id IN (${payeeIdList})
 							),
 							'daily', COALESCE((
 								SELECT json_agg(json_build_object('day', TO_CHAR(d.dy, 'DD'), 'amount', d.amount))
@@ -89,7 +112,7 @@ export const getPayeeOverview = createServerFn({ method: "GET" })
 									FROM expense e
 									JOIN payee p ON e.payee_id = p.id
 									WHERE p.user_id = ${user.id} AND e.user_id = ${user.id}
-										AND p.id IN (${sql.raw(payeeIds.join(","))})
+										AND p.id IN (${payeeIdList})
 										AND (e.transaction_date AT TIME ZONE ${tz}) >= DATE_TRUNC('month', NOW() AT TIME ZONE ${tz})
 									GROUP BY dy
 									ORDER BY dy
@@ -104,7 +127,7 @@ export const getPayeeOverview = createServerFn({ method: "GET" })
 									FROM expense e
 									JOIN payee p ON e.payee_id = p.id
 									WHERE p.user_id = ${user.id} AND e.user_id = ${user.id}
-										AND p.id IN (${sql.raw(payeeIds.join(","))})
+										AND p.id IN (${payeeIdList})
 									GROUP BY md
 									ORDER BY md
 								) m
@@ -118,7 +141,7 @@ export const getPayeeOverview = createServerFn({ method: "GET" })
 									FROM expense e
 									JOIN payee p ON e.payee_id = p.id
 									WHERE p.user_id = ${user.id} AND e.user_id = ${user.id}
-										AND p.id IN (${sql.raw(payeeIds.join(","))})
+										AND p.id IN (${payeeIdList})
 									GROUP BY md
 									ORDER BY md
 								) m

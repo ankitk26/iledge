@@ -3,10 +3,14 @@ import { Effect } from "effect";
 import { Category, category } from "@/db/schema";
 import { Db } from "@/server/effect/db";
 import { AppLive } from "@/server/effect/layers";
+import { requireUser } from "./current-user";
 
 export const getCategories = createServerFn({ method: "GET" }).handler(() =>
 	Effect.runPromise(
 		Effect.gen(function* () {
+			// Reference data only, but every server fn requires a session —
+			// no anonymous endpoints.
+			yield* requireUser;
 			const db = yield* Db;
 
 			const allCategories = yield* db.query((client) =>

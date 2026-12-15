@@ -24,7 +24,11 @@ export const getExpenses = createServerFn({ method: "GET" })
 				const user = yield* requireUser;
 				const db = yield* Db;
 
-				const payeesList = data.payees?.split(",").map((p) => parseInt(p));
+				// Strict integer parse — no NaN or negative ids reach the query
+				const payeesList = data.payees
+					?.split(",")
+					.map((p) => Number.parseInt(p, 10))
+					.filter((n) => Number.isSafeInteger(n) && n > 0);
 
 				return yield* db.query((client) =>
 					client
@@ -47,9 +51,7 @@ export const getExpenses = createServerFn({ method: "GET" })
 						)
 						.where(
 							and(
-								payeesList !== undefined
-									? inArray(payee.id, payeesList)
-									: sql`true`,
+								payeesList?.length ? inArray(payee.id, payeesList) : sql`true`,
 								data.month !== undefined
 									? sql`extract(month from ${transactionDateTz}) = ${data.month}`
 									: sql`true`,

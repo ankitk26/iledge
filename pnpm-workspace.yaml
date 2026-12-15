@@ -2,6 +2,11 @@
 # (supply-chain protection against freshly-pushed malicious releases).
 minimumReleaseAge: 1440
 
+# GHSA-67mh-4wv8-2f99: pull the esbuild used by drizzle-kit's deprecated
+# @esbuild-kit loader above the patched version
+overrides:
+  "esbuild@<=0.24.2": ">=0.25.0"
+
 allowBuilds:
   esbuild: true
   workerd: true

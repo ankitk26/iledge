@@ -101,6 +101,15 @@ function parseMailRows(html: string, emailDate: Date | null): ParsedMail[] {
 
 type MailOutcome = { message: string };
 
+// Per-user sync throttle: at most one in-flight mail sync per user and a
+// cooldown between syncs. Unthrottled, a single user (or tab) can hammer
+// this endpoint and keep the one shared IMAP connection busy, starving
+// every other user's syncs. In-memory by design (single server instance);
+// a multi-instance deployment must move this to the database or Redis.
+const SYNC_COOLDOWN_MS = 30_000;
+const lastSyncAt = new Map<string, number>();
+const inFlight = new Set<string>();
+
 type SessionResult =
 	| { kind: "no-expenses" }
 	| {
@@ -218,16 +227,27 @@ const loadExpensesProgram = Effect.gen(function* () {
 				const parsedMails: ParsedMail[] = [];
 				const newPayeeMap = new Map<string, NewPayee>();
 
-				// Parse the comma-separated string of IDs into an array for easier checking
+				// Parse the comma-separated string of own UPI IDs. Match a payee
+				// VPA exactly (full VPA or local part before "@") — the old
+				// substring `includes` check let any transaction sent to a VPA
+				// that merely *contained* one of these strings (e.g.
+				// "evil+<yourhandle>@bank") be spoofed into "paid to me" income.
 				const userIds =
 					process.env.IDS?.split(",").map((id) => id.trim()) || [];
+
+				const isOwnVpa = (vpa: string) => {
+					const value = vpa.trim().toLowerCase();
+					const localPart = value.split("@")[0];
+					return userIds.some((id) => {
+						const own = id.trim().toLowerCase();
+						return value === own || localPart === own.split("@")[0];
+					});
+				};
 
 				for (const batch of parsedBatches) {
 					for (const currentMailData of batch) {
 						// Check if payee is current user
-						const isPaidToMe = userIds.some((id) =>
-							currentMailData.payee_upi_id.includes(id),
-						);
+						const isPaidToMe = isOwnVpa(currentMailData.payee_upi_id);
 
 						// If yes, then invert amount's sign
 						if (isPaidToMe) {
@@ -374,9 +394,12 @@ const loadExpensesProgram = Effect.gen(function* () {
 			client
 				.insert(payee)
 				.values(newPayees)
+				// Conflict on the PER-USER unique key. The old global
+				// `payee_upi_id` key let this user's sync rename another user's
+				// payee row via the `set` below.
 				.onConflictDoUpdate({
-					target: payee.payee_upi_id,
-					set: { name: sql`excluded.name` },
+					target: [payee.user_id, payee.payee_upi_id],
+					set: { name: sql`excluded.name`, updated_at: new Date() },
 				}),
 		);
 	}
@@ -414,12 +437,17 @@ const loadExpensesProgram = Effect.gen(function* () {
 		};
 	});
 
-	// Insert rows into expense table. Do nothing if duplicate record is found
+	// Insert rows into expense table. Do nothing if the same user already
+	// stored this record. The conflict target is the PER-USER unique key —
+	// the old global `upi_ref_no` key meant the first user to sync claimed
+	// every transaction in the shared mailbox and other users never saw it.
 	const insertedRows = yield* db.query((client) =>
 		client
 			.insert(expense)
 			.values(expensesToInsert)
-			.onConflictDoNothing({ target: expense.upi_ref_no })
+			.onConflictDoNothing({
+				target: [expense.user_id, expense.upi_ref_no],
+			})
 			.returning({ upi_ref_no: expense.upi_ref_no }),
 	);
 
@@ -430,9 +458,29 @@ const loadExpensesProgram = Effect.gen(function* () {
 	return { message: "Expenses loaded successfully" } as MailOutcome;
 });
 
+const throttledLoadExpensesProgram = Effect.gen(function* () {
+	const user = yield* requireUser;
+
+	if (inFlight.has(user.id)) {
+		return { message: "A sync is already in progress." } as MailOutcome;
+	}
+	const last = lastSyncAt.get(user.id);
+	if (last !== undefined && Date.now() - last < SYNC_COOLDOWN_MS) {
+		return { message: "Please wait a few seconds between syncs." } as MailOutcome;
+	}
+
+	inFlight.add(user.id);
+	lastSyncAt.set(user.id, Date.now());
+
+	// Release the in-flight slot no matter how the sync ends
+	return yield* loadExpensesProgram.pipe(
+		Effect.ensuring(Effect.sync(() => inFlight.delete(user.id))),
+	);
+});
+
 export const loadExpenses = createServerFn({ method: "POST" }).handler(() =>
 	Effect.runPromise(
-		loadExpensesProgram.pipe(
+		throttledLoadExpensesProgram.pipe(
 			Effect.tapError((error) => Effect.logError("loadExpenses failed", error)),
 			Effect.map((outcome) => outcome.message),
 			Effect.provide(AppLive),
