@@ -6,3 +6,5 @@ dev
 .vercel
 .tanstack
 bun.lock
+
+.wrangler
