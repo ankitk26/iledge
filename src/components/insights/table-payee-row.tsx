@@ -1,16 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import React from "react";
 import { formatAmount } from "@/lib/format-amount";
+import type { PayeeTotalsRow } from "@/server-fns/get-payee-totals";
 import { Separator } from "../ui/separator";
 import HighlightedText from "./highlighted-text";
 
 interface Props {
-	payee: {
-		id: number;
-		name: string;
-		upi_id: string;
-		amount: number;
-	};
+	payee: PayeeTotalsRow;
 }
 
 export default function TablePayeeRow({ payee }: Props) {

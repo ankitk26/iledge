@@ -1,15 +1,14 @@
 import { PencilIcon } from "@phosphor-icons/react";
+import type { PayeeOverview } from "@/server-fns/get-payee-overview";
 import { useAdminStore } from "@/store/use-admin-store";
 import { useDialogStore } from "@/store/use-dialog-store";
 import { Button } from "../ui/button";
 
 type Props = {
-	payee: {
-		id: number;
-		name: string;
-		payee_upi_id: string;
-		category_id: number;
-	};
+	payee: Pick<
+		PayeeOverview["info"][number],
+		"id" | "name" | "payee_upi_id" | "category_id"
+	>;
 };
 
 export default function UpdateCategoryButton({ payee }: Props) {

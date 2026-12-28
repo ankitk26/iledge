@@ -1,6 +1,12 @@
 import { getDateParts } from "@/lib/month-year-formatter";
 
-export default function XAxisTick({ x, y, payload }: any) {
+type XAxisTickProps = {
+	x?: number;
+	y?: number;
+	payload?: { value?: unknown };
+};
+
+export default function XAxisTick({ x = 0, y = 0, payload }: XAxisTickProps) {
 	if (!payload || typeof payload.value !== "string") {
 		return null;
 	}

@@ -2,24 +2,40 @@ import { createServerFn } from "@tanstack/react-start";
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { z } from "zod";
+import { trySync } from "@/lib/effect";
 import { Db } from "@/server/effect/db";
 import { AppLive } from "@/server/effect/layers";
 import { requireUser } from "./current-user";
 
-export type PayeeOverview = {
-	info: {
-		id: number;
-		name: string;
-		payee_upi_id: string;
-		category_id: number;
-		category_name: string;
-	}[];
-	monthStats: { currentMonthSpent: number; previousMonthSpent: number };
-	totalAndAverage: { total_amount: number; average_amount: number };
-	daily: { day: string; amount: number }[];
-	monthly: { monthDate: string; amount: number }[];
-	counts: { monthDate: string; count: number }[];
-};
+/**
+ * Single source of truth for the payee overview: the schema both types the
+ * server fn's return value and validates the raw json_build_object output
+ * at the trust boundary (no unchecked `as` cast).
+ */
+const payeeOverviewSchema = z.object({
+	info: z.array(
+		z.object({
+			id: z.number(),
+			name: z.string(),
+			payee_upi_id: z.string(),
+			category_id: z.number(),
+			category_name: z.string(),
+		}),
+	),
+	monthStats: z.object({
+		currentMonthSpent: z.number(),
+		previousMonthSpent: z.number(),
+	}),
+	totalAndAverage: z.object({
+		total_amount: z.number(),
+		average_amount: z.number(),
+	}),
+	daily: z.array(z.object({ day: z.string(), amount: z.number() })),
+	monthly: z.array(z.object({ monthDate: z.string(), amount: z.number() })),
+	counts: z.array(z.object({ monthDate: z.string(), count: z.number() })),
+});
+
+export type PayeeOverview = z.infer<typeof payeeOverviewSchema>;
 
 const tz = "Asia/Kolkata";
 
@@ -42,29 +58,30 @@ export const getPayeeOverview = createServerFn({ method: "GET" })
 				const db = yield* Db;
 
 				// Validate: strict integer parse, no NaN/0/negatives. The ids go
-			// into the SQL below as bound parameters (sql.join), never via
-			// sql.raw string concatenation.
-			const payeeIds = data.payees
-				.split(",")
-				.map((p) => Number.parseInt(p, 10))
-				.filter((n) => Number.isSafeInteger(n) && n > 0);
+				// into the SQL below as bound parameters (sql.join), never via
+				// sql.raw string concatenation.
+				const payeeIds = data.payees
+					.split(",")
+					.map((p) => Number.parseInt(p, 10))
+					.filter((n) => Number.isSafeInteger(n) && n > 0);
 
-			if (payeeIds.length === 0) {
-				return {
-					info: [],
-					monthStats: { currentMonthSpent: 0, previousMonthSpent: 0 },
-					totalAndAverage: { total_amount: 0, average_amount: 0 },
-					daily: [],
-					monthly: [],
-					counts: [],
-				} as PayeeOverview;
-			}
+				if (payeeIds.length === 0) {
+					const emptyOverview: PayeeOverview = {
+						info: [],
+						monthStats: { currentMonthSpent: 0, previousMonthSpent: 0 },
+						totalAndAverage: { total_amount: 0, average_amount: 0 },
+						daily: [],
+						monthly: [],
+						counts: [],
+					};
+					return emptyOverview;
+				}
 
-			// Parameterized IN (...) list
-			const payeeIdList = sql.join(
-				payeeIds.map((id) => sql`${id}`),
-				sql`, `,
-			);
+				// Parameterized IN (...) list
+				const payeeIdList = sql.join(
+					payeeIds.map((id) => sql`${id}`),
+					sql`, `,
+				);
 
 				const result = yield* db.query((client) =>
 					client.execute(sql`
@@ -95,8 +112,8 @@ export const getPayeeOverview = createServerFn({ method: "GET" })
 							),
 							'totalAndAverage', (
 								SELECT json_build_object(
-									'total_amount', ROUND(SUM(e.amount))::float,
-									'average_amount', ROUND(AVG(e.amount))::float
+									'total_amount', ROUND(COALESCE(SUM(e.amount), 0))::float,
+									'average_amount', ROUND(COALESCE(AVG(e.amount), 0))::float
 								)
 								FROM expense e
 								JOIN payee p ON e.payee_id = p.id
@@ -150,7 +167,9 @@ export const getPayeeOverview = createServerFn({ method: "GET" })
 					`),
 				);
 
-				return result.rows[0].overview as PayeeOverview;
+				return yield* trySync(() =>
+					payeeOverviewSchema.parse(result.rows[0].overview),
+				);
 			}).pipe(Effect.provide(AppLive)),
 		),
 	);

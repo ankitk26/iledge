@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import type { PayeeTotalsRow } from "@/server-fns/get-payee-totals";
 import { useInsightsStore } from "@/store/use-insights";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
@@ -6,12 +7,7 @@ import { Input } from "../ui/input";
 export default function InsightsSearchInput({
 	filteredData,
 }: {
-	filteredData: {
-		id: number;
-		name: string;
-		upi_id: string;
-		amount: number;
-	}[];
+	filteredData: PayeeTotalsRow[];
 }) {
 	const { searchQuery, setSearchQuery } = useInsightsStore();
 	const navigate = useNavigate();

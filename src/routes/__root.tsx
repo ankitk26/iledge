@@ -10,12 +10,12 @@ import { ThemeProvider as NextThemesProvider } from "next-themes";
 import type { ReactNode } from "react";
 import { Toaster } from "@/components/ui/toast";
 import { queries } from "@/queries";
-import { getUser } from "@/server-fns/get-user";
+import type { SessionUser } from "@/server/effect/auth";
 import appCss from "@/styles.css?url";
 
 export const Route = createRootRouteWithContext<{
 	queryClient: QueryClient;
-	user: Awaited<ReturnType<typeof getUser>>;
+	user: SessionUser | null;
 }>()({
 	beforeLoad: async ({ context }) => {
 		const user = await context.queryClient.fetchQuery(queries.users.me);

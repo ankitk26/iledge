@@ -1,18 +1,27 @@
 import { createServerFn } from "@tanstack/react-start";
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
+import { z } from "zod";
+import { trySync } from "@/lib/effect";
 import { Db } from "@/server/effect/db";
 import { AppLive } from "@/server/effect/layers";
 import { requireUser } from "./current-user";
 
-export type HomeSummary = {
-	today: number;
-	week: number;
-	currentMonth: number;
-	previousMonth: number;
-	weekly: { week: string; amount: number }[];
-	daily: { day: string; amount: number }[];
-};
+/**
+ * Single source of truth for the dashboard summary: the schema both types
+ * the server fn's return value and validates the raw json_build_object
+ * output at the trust boundary (no unchecked `as` cast).
+ */
+const homeSummarySchema = z.object({
+	today: z.number(),
+	week: z.number(),
+	currentMonth: z.number(),
+	previousMonth: z.number(),
+	weekly: z.array(z.object({ week: z.string(), amount: z.number() })),
+	daily: z.array(z.object({ day: z.string(), amount: z.number() })),
+});
+
+export type HomeSummary = z.infer<typeof homeSummarySchema>;
 
 const tz = "Asia/Kolkata";
 
@@ -95,7 +104,9 @@ export const getHomeSummary = createServerFn({ method: "GET" }).handler(() =>
 				`),
 			);
 
-			return result.rows[0].summary as HomeSummary;
+			return yield* trySync(() =>
+				homeSummarySchema.parse(result.rows[0].summary),
+			);
 		}).pipe(Effect.provide(AppLive)),
 	),
 );

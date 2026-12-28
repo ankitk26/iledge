@@ -1,5 +1,6 @@
 import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
+import type { PayeeRow } from "@/server-fns/get-payees";
 import { useAdminStore } from "@/store/use-admin-store";
 import { useDialogStore } from "@/store/use-dialog-store";
 import { Avatar, AvatarFallback } from "../ui/avatar";
@@ -8,14 +9,7 @@ import { Button } from "../ui/button";
 import { Card, CardContent } from "../ui/card";
 
 interface Props {
-	payee: {
-		payeeId: number;
-		payeeName: string;
-		payeeUpiId: string;
-		categoryId: number;
-		categoryDescription: string;
-		categoryIcon: string;
-	};
+	payee: PayeeRow;
 }
 
 export default function PayeeItem({ payee }: Props) {
@@ -42,17 +36,19 @@ export default function PayeeItem({ payee }: Props) {
 					</Avatar>
 
 					<div className="flex min-w-0 flex-col items-start gap-1">
-						<p className="min-w-0 max-w-full truncate text-sm">{payee.payeeName}</p>
+						<p className="max-w-full min-w-0 truncate text-sm">
+							{payee.payeeName}
+						</p>
 						<Link
 							to="/payees/$payeeId"
 							params={{ payeeId: payee.payeeId.toString() }}
-							className="min-w-0 max-w-full truncate text-sm text-muted-foreground"
+							className="max-w-full min-w-0 truncate text-sm text-muted-foreground"
 						>
 							{payee.payeeUpiId}
 						</Link>
 						<Badge
 							variant="outline"
-							className="max-w-full inline-flex lg:hidden lg:py-1.5"
+							className="inline-flex max-w-full lg:hidden lg:py-1.5"
 						>
 							<span className="truncate">{payee.categoryDescription}</span>
 						</Badge>

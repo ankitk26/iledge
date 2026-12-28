@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { and, eq, inArray, max, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { simpleParser } from "mailparser";
+import { z } from "zod";
 import { expense, mailSyncState, payee } from "@/db/schema";
 import { ImapError, MailParseError } from "@/lib/effect";
 import { Db } from "@/server/effect/db";
@@ -9,14 +10,21 @@ import { AppLive } from "@/server/effect/layers";
 import { MailClient } from "@/server/effect/mail";
 import { requireUser } from "./current-user";
 
-type ParsedMail = {
-	upi_ref_no: string;
-	sender_upi_id: string;
-	payee_upi_id: string;
-	name: string;
-	amount: string;
-	transaction_date: Date;
-};
+/**
+ * A single UPI transaction parsed out of a notification mail. The schema is
+ * the single source of truth: it types ParsedMail and validates each parsed
+ * mail row (replacing the manual field-by-field completeness check).
+ */
+const parsedMailSchema = z.object({
+	upi_ref_no: z.string(),
+	sender_upi_id: z.string(),
+	payee_upi_id: z.string(),
+	name: z.string(),
+	amount: z.string(),
+	transaction_date: z.date(),
+});
+
+type ParsedMail = z.infer<typeof parsedMailSchema>;
 
 type NewPayee = Pick<ParsedMail, "payee_upi_id" | "name"> & { user_id: string };
 
@@ -85,14 +93,9 @@ function parseMailRows(html: string, emailDate: Date | null): ParsedMail[] {
 			}
 		}
 
-		const complete =
-			data.upi_ref_no !== undefined &&
-			data.sender_upi_id !== undefined &&
-			data.payee_upi_id !== undefined &&
-			data.name !== undefined &&
-			data.amount !== undefined;
-		if (complete && data.transaction_date) {
-			mails.push(data as ParsedMail);
+		const parsed = parsedMailSchema.safeParse(data);
+		if (parsed.success) {
+			mails.push(parsed.data);
 		}
 	}
 
@@ -466,7 +469,9 @@ const throttledLoadExpensesProgram = Effect.gen(function* () {
 	}
 	const last = lastSyncAt.get(user.id);
 	if (last !== undefined && Date.now() - last < SYNC_COOLDOWN_MS) {
-		return { message: "Please wait a few seconds between syncs." } as MailOutcome;
+		return {
+			message: "Please wait a few seconds between syncs.",
+		} as MailOutcome;
 	}
 
 	inFlight.add(user.id);

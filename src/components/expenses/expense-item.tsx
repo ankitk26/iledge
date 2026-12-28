@@ -1,19 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { formatAmount } from "@/lib/format-amount";
 import { getDateParts } from "@/lib/month-year-formatter";
+import type { ExpenseRow } from "@/server-fns/get-expenses";
 import CategoryIcon from "../shared/category-icon";
 import { Card } from "../ui/card";
 
 interface Props {
-	expense: {
-		id: number;
-		payee_id: number;
-		payee_name: string;
-		payee_upi_id: string;
-		transaction_date: string;
-		amount: number;
-		category_icon: string;
-	};
+	expense: ExpenseRow;
 }
 
 export default function ExpenseItem({ expense }: Props) {

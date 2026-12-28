@@ -67,3 +67,6 @@ export const getExpenses = createServerFn({ method: "GET" })
 			}).pipe(Effect.provide(AppLive)),
 		),
 	);
+
+/** One row of the expenses list, as returned to the client. */
+export type ExpenseRow = Awaited<ReturnType<typeof getExpenses>>[number];

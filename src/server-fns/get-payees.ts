@@ -30,3 +30,6 @@ export const getPayees = createServerFn({ method: "GET" }).handler(() =>
 		}).pipe(Effect.provide(AppLive)),
 	),
 );
+
+/** One row of the payee × category list, as returned to the client. */
+export type PayeeRow = Awaited<ReturnType<typeof getPayees>>[number];

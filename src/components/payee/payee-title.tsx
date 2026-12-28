@@ -21,14 +21,7 @@ export default function PayeeTitle() {
 				</Badge>
 			</div>
 
-			<UpdateCategoryButton
-				payee={{
-					id: payee.id,
-					name: payee.name,
-					payee_upi_id: payee.payee_upi_id,
-					category_id: payee.category_id,
-				}}
-			/>
+			<UpdateCategoryButton payee={payee} />
 			<CategoryDialog />
 		</div>
 	);

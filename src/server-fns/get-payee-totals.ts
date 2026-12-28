@@ -53,3 +53,6 @@ export const getPayeeTotals = createServerFn({ method: "GET" })
 			}).pipe(Effect.provide(AppLive)),
 		),
 	);
+
+/** One row of the per-payee totals list, as returned to the client. */
+export type PayeeTotalsRow = Awaited<ReturnType<typeof getPayeeTotals>>[number];
