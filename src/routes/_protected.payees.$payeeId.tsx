@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_protected/payees/$payeeId")({
 		}
 	},
 	loader: ({ context, params }) => {
-		context.queryClient.ensureQueryData(
+		void context.queryClient.ensureQueryData(
 			queries.payees.overview(params.payeeId),
 		);
 	},

@@ -63,7 +63,7 @@ export default function HeaderSheetMenu() {
 					<Button
 						onClick={async () => {
 							await authClient.signOut();
-							navigate({ to: "/login" });
+							await navigate({ to: "/login" });
 						}}
 					>
 						Log out

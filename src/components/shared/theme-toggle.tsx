@@ -3,16 +3,15 @@ import { cn } from "cn";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 
-export default function ThemeToggler({
-	className,
-}: {
-	className?: string;
-}) {
+export default function ThemeToggler({ className }: { className?: string }) {
 	const { theme, setTheme } = useTheme();
 
 	return (
 		<Button
-			className={cn("relative w-full group-data-[collapsible=icon]:opacity-0 lg:size-9", className)}
+			className={cn(
+				"relative w-full group-data-[collapsible=icon]:opacity-0 lg:size-9",
+				className,
+			)}
 			onClick={() => {
 				if (theme === "light") {
 					setTheme("dark");

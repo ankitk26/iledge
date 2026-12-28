@@ -53,7 +53,7 @@ export default function Header() {
 						className="ml-2"
 						onClick={async () => {
 							await authClient.signOut();
-							navigate({ to: "/login" });
+							await navigate({ to: "/login" });
 						}}
 					>
 						Log out

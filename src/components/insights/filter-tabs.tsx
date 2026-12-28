@@ -10,7 +10,7 @@ export default function FilterTabs() {
 			value={view}
 			onValueChange={(val) => {
 				if (val === "all") {
-					navigate({
+					void navigate({
 						to: "/insights",
 						search: (prev) => ({
 							...prev,
@@ -20,7 +20,7 @@ export default function FilterTabs() {
 						}),
 					});
 				} else {
-					navigate({
+					void navigate({
 						to: "/insights",
 						search: (prev) => ({
 							...prev,

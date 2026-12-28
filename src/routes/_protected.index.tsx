@@ -6,7 +6,7 @@ import { queries } from "@/queries";
 
 export const Route = createFileRoute("/_protected/")({
 	loader: ({ context }) => {
-		context.queryClient.ensureQueryData(queries.expenses.home);
+		void context.queryClient.ensureQueryData(queries.expenses.home);
 	},
 	component: RouteComponent,
 });

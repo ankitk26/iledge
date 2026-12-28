@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_protected/insights")({
 		return search;
 	},
 	loader: ({ context, deps }) => {
-		context.queryClient.ensureQueryData(
+		void context.queryClient.ensureQueryData(
 			queries.payees.totalsByMonthYear({
 				month: deps.month,
 				year: deps.year,

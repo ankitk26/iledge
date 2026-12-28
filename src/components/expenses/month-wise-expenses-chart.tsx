@@ -92,7 +92,7 @@ export default function MonthWiseExpensesChart() {
 									};
 									const { year: yearPart, month: monthPart } =
 										getDateParts(month_date);
-									navigate({
+									void navigate({
 										to: "/expenses",
 										search: {
 											month: monthPart,

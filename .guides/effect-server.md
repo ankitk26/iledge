@@ -6,14 +6,14 @@ module-level globals (ALS-style singletons) — business logic depends on
 
 ## Where things live
 
-| Path | Role |
-|---|---|
-| `src/lib/effect.ts` | Shared tagged errors (`DbError`, `AuthError`, `InvalidUserError`, `UnauthorizedError`, `ImapError`, `MailParseError`) + `fromPromise`/`trySync` combinators |
-| `src/server/effect/db.ts` | `Db` service — wraps the drizzle client; `query(run)` maps rejections into `DbError` |
-| `src/server/effect/auth.ts` | `Auth` service — session user or `InvalidUserError` |
-| `src/server/effect/mail.ts` | `MailClient` service — `useSession` acquires an IMAP session with `Effect.acquireRelease` (logout guaranteed) |
-| `src/server/effect/layers.ts` | `AppLive` — merged layer every handler provides |
-| `src/server-fns/current-user.ts` | `requireUser` — delegate to the `Auth` service |
+| Path                             | Role                                                                                                                                                        |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/lib/effect.ts`              | Shared tagged errors (`DbError`, `AuthError`, `InvalidUserError`, `UnauthorizedError`, `ImapError`, `MailParseError`) + `fromPromise`/`trySync` combinators |
+| `src/server/effect/db.ts`        | `Db` service — wraps the drizzle client; `query(run)` maps rejections into `DbError`                                                                        |
+| `src/server/effect/auth.ts`      | `Auth` service — session user or `InvalidUserError`                                                                                                         |
+| `src/server/effect/mail.ts`      | `MailClient` service — `useSession` acquires an IMAP session with `Effect.acquireRelease` (logout guaranteed)                                               |
+| `src/server/effect/layers.ts`    | `AppLive` — merged layer every handler provides                                                                                                             |
+| `src/server-fns/current-user.ts` | `requireUser` — delegate to the `Auth` service                                                                                                              |
 
 ## Patterns
 
@@ -27,7 +27,7 @@ export class Db extends Context.Service<Db, DbService>()("app/Db") {}
 // export class Db extends Context.Tag("app/Db")<Db, DbService>() {}
 ```
 
-Services are classes: the class value *is* the tag. `yield* Db` inside
+Services are classes: the class value _is_ the tag. `yield* Db` inside
 `Effect.gen` reads the implementation; `R` tracks the requirement.
 
 ### Layers
@@ -101,7 +101,7 @@ Already-measured app-level wins: repeat navigation = **0 requests**
 reuse), mail parsing 3x (regex vs cheerio).
 
 Benchmark gotchas (they bit me): Postgres GROUP BY expression matching
-requires SELECT and GROUP BY to render *identical* SQL — embed timezone as
+requires SELECT and GROUP BY to render _identical_ SQL — embed timezone as
 an inline literal (never a bound param) and reuse the same fragment object;
 drizzle sql templates expand JS arrays into parenthesized lists, so
 `= ANY(${array})` breaks — use `inArray()`/`IN (sql.raw(...))`.
@@ -132,7 +132,7 @@ use `inArray()` or `IN (${sql.raw(joinedInts)})` instead.
   fetches, no parse, no writes.
 - **No cursor / UIDVALIDITY changed** → date-based fallback (since the latest
   stored transaction), then the cursor is recorded.
-- Cursor = max UID of the *filtered* (CHECK_MAIL) candidates — never the
+- Cursor = max UID of the _filtered_ (CHECK_MAIL) candidates — never the
   max mailbox UID, or a personal mail with a higher UID would cause skips.
 - Cursor advances even when the parsed window yields nothing (FAILED mails
   are accounted for), so we never re-download them.

@@ -16,7 +16,7 @@ export default function TableHeader() {
 				className="flex items-center gap-2"
 				onClick={() => {
 					if (sortDirection === "asc") {
-						navigate({
+						void navigate({
 							to: "/insights",
 							search: (prev) => ({
 								...prev,
@@ -25,7 +25,7 @@ export default function TableHeader() {
 							}),
 						});
 					} else {
-						navigate({
+						void navigate({
 							to: "/insights",
 							search: (prev) => ({
 								...prev,
@@ -51,7 +51,7 @@ export default function TableHeader() {
 				className="flex items-center gap-2"
 				onClick={() => {
 					if (sortDirection === "asc") {
-						navigate({
+						void navigate({
 							to: "/insights",
 							search: (prev) => ({
 								...prev,
@@ -60,7 +60,7 @@ export default function TableHeader() {
 							}),
 						});
 					} else {
-						navigate({
+						void navigate({
 							to: "/insights",
 							search: (prev) => ({
 								...prev,

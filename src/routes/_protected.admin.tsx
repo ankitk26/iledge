@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_protected/admin")({
 		}
 	},
 	loader: ({ context }) => {
-		context.queryClient.ensureQueryData(queries.payees.all);
+		void context.queryClient.ensureQueryData(queries.payees.all);
 	},
 	component: RouteComponent,
 });

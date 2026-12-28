@@ -46,11 +46,10 @@ pnpm dev
 
 ## Scripts
 
-| Command | Description |
-| --- | --- |
-| `pnpm dev` | Start dev server |
-| `pnpm build` | Production build |
+| Command      | Description          |
+| ------------ | -------------------- |
+| `pnpm dev`   | Start dev server     |
+| `pnpm build` | Production build     |
 | `pnpm start` | Run the built server |
-| `pnpm lint` | Lint with oxlint |
-| `pnpm fmt` | Format with oxfmt |
-| `pnpm typecheck` | TypeScript check |
+| `pnpm lint`  | Lint with oxlint     |
+| `pnpm fmt`   | Format with oxfmt    |

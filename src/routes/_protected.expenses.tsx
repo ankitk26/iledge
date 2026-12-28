@@ -22,8 +22,8 @@ export const Route = createFileRoute("/_protected/expenses")({
 		return { month: search.month, year: search.year };
 	},
 	loader: ({ context, deps }) => {
-		context.queryClient.ensureQueryData(queries.expenses.monthlyTotals);
-		context.queryClient.ensureQueryData(
+		void context.queryClient.ensureQueryData(queries.expenses.monthlyTotals);
+		void context.queryClient.ensureQueryData(
 			queries.expenses.filteredExpenses({
 				month: deps.month,
 				year: deps.year,

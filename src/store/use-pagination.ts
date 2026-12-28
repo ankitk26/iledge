@@ -1,5 +1,5 @@
-import { create } from "zustand";
 import { useEffect } from "react";
+import { create } from "zustand";
 
 export type PaginationState = {
 	windowStart: number;
@@ -175,7 +175,6 @@ export const usePaginationControls = (
 	// Device-dependent values come from the render's config, not the store, so
 	// mobile and desktop are both correct from the first paint.
 	const windowSize = config?.windowSize ?? state.windowSize;
-	const navigationStep = config?.navigationStep ?? state.navigationStep;
 	const { windowStart, totalItems } = state;
 
 	// Derived values
@@ -190,7 +189,7 @@ export const usePaginationControls = (
 	const endItem = Math.min(windowStart + windowSize, totalItems);
 
 	// Helper function to get windowed data
-	const getWindowedData = <T,>(data: T[]): T[] => {
+	const getWindowedData = <T>(data: T[]): T[] => {
 		if (data.length !== totalItems) {
 			// Auto-update totalItems if data length has changed
 			setTotalItems(data.length, instanceId, windowSize);
